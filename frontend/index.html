@@ -111,6 +111,48 @@
       font-weight: 500;
       margin-bottom: 14px;
     }
+    .pw-rules {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+    }
+    .pw-rule {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      transition: color 0.18s;
+    }
+    .pw-rule-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1.5px solid #94A3B8;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.18s, border-color 0.18s;
+    }
+    .pw-rule.valid { color: #065F46; font-weight: 500; }
+    .pw-rule.valid .pw-rule-dot {
+      background: var(--success);
+      border-color: var(--success);
+    }
+    .pw-rule.valid .pw-rule-dot::after {
+      content: "";
+      width: 6px;
+      height: 3.5px;
+      border-left: 1.8px solid #fff;
+      border-bottom: 1.8px solid #fff;
+      transform: rotate(-45deg) translate(0.5px, -0.5px);
+    }
     .password-wrap { position: relative; }
     .password-wrap input { padding-right: 42px; }
     .password-toggle {
@@ -714,10 +756,16 @@
         <div class="form-group">
           <label>Password</label>
           <div class="password-wrap">
-            <input id="regPassword" type="password" placeholder="Buat password">
+            <input id="regPassword" type="password" placeholder="Buat password" oninput="checkPasswordRules(this.value)">
             <button type="button" class="password-toggle" onclick="togglePassword('regPassword', this)" aria-label="Tampilkan password">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
+          </div>
+          <div class="pw-rules" id="regPwRules">
+            <span class="pw-rule" id="ruleLen"><span class="pw-rule-dot"></span>Minimal 8 karakter</span>
+            <span class="pw-rule" id="ruleCase"><span class="pw-rule-dot"></span>Huruf Besar &amp; Kecil</span>
+            <span class="pw-rule" id="ruleNum"><span class="pw-rule-dot"></span>Angka</span>
+            <span class="pw-rule" id="ruleSym"><span class="pw-rule-dot"></span>Simbol (@, #, !)</span>
           </div>
         </div>
         <button class="btn-full" onclick="handleRegister()">REGISTER</button>
@@ -1089,6 +1137,19 @@
       enterDashboard(data.user);
     }
 
+    function checkPasswordRules(pw) {
+      const rules = {
+        ruleLen: pw.length >= 8,
+        ruleCase: /[A-Z]/.test(pw) && /[a-z]/.test(pw),
+        ruleNum: /[0-9]/.test(pw),
+        ruleSym: /[^A-Za-z0-9]/.test(pw)
+      };
+      for (const [id, ok] of Object.entries(rules)) {
+        document.getElementById(id)?.classList.toggle("valid", ok);
+      }
+      return Object.values(rules).every(Boolean);
+    }
+
     async function handleRegister() {
       if (!validateFields([
         { id: "regName", label: "Nama Lengkap" },
@@ -1098,7 +1159,17 @@
 
       const name = document.getElementById("regName").value.trim();
       const student_id = document.getElementById("regStudentId").value.trim();
-      const password = document.getElementById("regPassword").value.trim();
+      const password = document.getElementById("regPassword").value;
+
+      if (!checkPasswordRules(password)) {
+        const pwEl = document.getElementById("regPassword");
+        const alertEl = document.getElementById("registerAlert");
+        pwEl.classList.add("input-error");
+        pwEl.focus();
+        alertEl.textContent = "Password harus memenuhi semua kriteria (minimal 8 karakter, huruf besar & kecil, angka, dan simbol).";
+        alertEl.classList.remove("hidden");
+        return;
+      }
       const data = await apiFetch("/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
