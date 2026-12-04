@@ -803,7 +803,7 @@
 
     async function apiFetch(path, options = {}) {
       try {
-        const res = await fetch(`${API_URL}${path}`, options);
+        const res = await fetch(`${API_URL}${path}`, { cache: "no-store", ...options });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           throw new Error(data.error || `Request gagal (${res.status})`);
