@@ -97,6 +97,20 @@
       border-color: var(--secondary);
       box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
     }
+    .input-error {
+      border-color: var(--danger) !important;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.14) !important;
+    }
+    .form-alert {
+      background: #FEF2F2;
+      color: var(--danger);
+      border: 1px solid #FECACA;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 14px;
+    }
     .password-wrap { position: relative; }
     .password-wrap input { padding-right: 42px; }
     .password-toggle {
@@ -545,6 +559,7 @@
         </div>
         <h2 class="auth-title">Selamat Datang</h2>
         <p class="auth-sub">Masuk menggunakan Student ID untuk meminjam ruangan &amp; perangkat kampus.</p>
+        <div id="loginAlert" class="form-alert hidden"></div>
         <div class="form-group">
           <label>Student ID / Username</label>
           <input id="loginStudentId" value="103112430021" placeholder="Contoh: 103112430021 atau 19880101">
@@ -624,6 +639,7 @@
         </div>
         <h2 class="auth-title">Buat Akun Baru</h2>
         <p class="auth-sub">Daftar sebagai mahasiswa untuk mulai mengajukan peminjaman aset kampus.</p>
+        <div id="registerAlert" class="form-alert hidden"></div>
         <div class="form-group">
           <label>Nama Lengkap</label>
           <input id="regName" placeholder="Nama lengkap mahasiswa">
@@ -924,9 +940,50 @@
       loadDashboard();
     }
 
+    function validateFields(fields, alertId = null) {
+      const alertEl = alertId ? document.getElementById(alertId) : null;
+      if (alertEl) alertEl.classList.add("hidden");
+
+      const missing = [];
+      for (const f of fields) {
+        const el = document.getElementById(f.id);
+        if (!el) continue;
+        el.classList.remove("input-error");
+        if (!el.dataset.boundClear) {
+          el.addEventListener("input", () => el.classList.remove("input-error"));
+          el.dataset.boundClear = "1";
+        }
+        if (!el.value.trim()) {
+          el.classList.add("input-error");
+          missing.push(f.label);
+        }
+      }
+
+      if (missing.length > 0) {
+        const msg = missing.length === 1
+          ? `${missing[0]} belum terisi!`
+          : `Field berikut belum terisi: ${missing.join(", ")}`;
+        if (alertEl) {
+          alertEl.textContent = msg;
+          alertEl.classList.remove("hidden");
+        } else {
+          alert(msg);
+        }
+        const firstInvalid = fields.map(f => document.getElementById(f.id)).find(el => el && el.classList.contains("input-error"));
+        firstInvalid?.focus();
+        return false;
+      }
+      return true;
+    }
+
     async function handleLogin() {
-      const student_id = document.getElementById("loginStudentId").value;
-      const password = document.getElementById("loginPassword").value;
+      if (!validateFields([
+        { id: "loginStudentId", label: "Student ID / Username" },
+        { id: "loginPassword", label: "Password" }
+      ], "loginAlert")) return;
+
+      const student_id = document.getElementById("loginStudentId").value.trim();
+      const password = document.getElementById("loginPassword").value.trim();
       const data = await apiFetch("/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -938,9 +995,15 @@
     }
 
     async function handleRegister() {
-      const name = document.getElementById("regName").value;
-      const student_id = document.getElementById("regStudentId").value;
-      const password = document.getElementById("regPassword").value;
+      if (!validateFields([
+        { id: "regName", label: "Nama Lengkap" },
+        { id: "regStudentId", label: "Student ID (NIM)" },
+        { id: "regPassword", label: "Password" }
+      ], "registerAlert")) return;
+
+      const name = document.getElementById("regName").value.trim();
+      const student_id = document.getElementById("regStudentId").value.trim();
+      const password = document.getElementById("regPassword").value.trim();
       const data = await apiFetch("/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1111,8 +1174,13 @@
     }
 
     async function saveItem() {
-      const item_id = document.getElementById("itemId").value;
-      const item_name = document.getElementById("itemName").value;
+      const checks = editingItemId
+        ? [{ id: "itemName", label: "Nama Aset / Ruangan" }]
+        : [{ id: "itemId", label: "ID Aset" }, { id: "itemName", label: "Nama Aset / Ruangan" }];
+      if (!validateFields(checks)) return;
+
+      const item_id = document.getElementById("itemId").value.trim();
+      const item_name = document.getElementById("itemName").value.trim();
       const category = document.getElementById("itemCategory").value;
       const status = document.getElementById("itemStatus").value;
 
@@ -1144,7 +1212,12 @@
 
     // CRUD BOOKINGS
     async function addBooking() {
-      const booking_id = document.getElementById("bookingId").value;
+      if (!validateFields([
+        { id: "bookingId", label: "ID Booking" },
+        { id: "borrowDate", label: "Tanggal Pinjam" }
+      ])) return;
+
+      const booking_id = document.getElementById("bookingId").value.trim();
       const user_id = document.getElementById("userSelect").value;
       const item_id = document.getElementById("itemSelect").value;
       const borrow_date = document.getElementById("borrowDate").value;
@@ -1195,8 +1268,13 @@
     }
 
     async function saveUser() {
-      const name = document.getElementById("userName").value;
-      const student_id = document.getElementById("userStudentId").value;
+      const checks = editingUserId
+        ? [{ id: "userName", label: "Nama Lengkap" }, { id: "userStudentId", label: "Student ID (NIM)" }]
+        : [{ id: "userName", label: "Nama Lengkap" }, { id: "userStudentId", label: "Student ID (NIM)" }, { id: "userPassword", label: "Password" }];
+      if (!validateFields(checks)) return;
+
+      const name = document.getElementById("userName").value.trim();
+      const student_id = document.getElementById("userStudentId").value.trim();
       const password = document.getElementById("userPassword").value;
       const role = document.getElementById("userRole").value;
 
