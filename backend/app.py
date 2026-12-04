@@ -70,6 +70,16 @@ def _next_booking_id(bookings_list):
     return f"B{max_num + 1:02d}"
 
 
+def _next_item_id(items_list):
+    """Generate item_id berikutnya (I01, I02, ...) secara otomatis & unik."""
+    max_num = 0
+    for i in items_list:
+        iid = i.get("item_id", "")
+        if iid.startswith("I") and iid[1:].isdigit():
+            max_num = max(max_num, int(iid[1:]))
+    return f"I{max_num + 1:02d}"
+
+
 # ==========================================
 # ENDPOINT AUTENTIKASI (LOGIN & REGISTER)
 # ==========================================
@@ -246,13 +256,17 @@ def handle_items():
     item_name = body.get("item_name", "").strip()
     category = body.get("category", "Electronics").strip()
 
-    if not item_id or not item_name:
-        return jsonify({"error": "ID dan Nama Aset wajib diisi"}), 400
+    if not item_name:
+        return jsonify({"error": "Nama Aset wajib diisi"}), 400
 
     if supabase:
-        existing = supabase.table("items").select("item_id").eq("item_id", item_id).execute()
-        if existing.data:
-            return jsonify({"error": "ID Aset sudah ada"}), 409
+        if not item_id:
+            all_items = supabase.table("items").select("item_id").execute().data
+            item_id = _next_item_id(all_items)
+        else:
+            existing = supabase.table("items").select("item_id").eq("item_id", item_id).execute()
+            if existing.data:
+                return jsonify({"error": "ID Aset sudah ada"}), 409
 
         new_item = {
             "item_id": item_id,
@@ -263,7 +277,9 @@ def handle_items():
         res = supabase.table("items").insert(new_item).execute()
         return jsonify(res.data[0]), 201
 
-    if any(i["item_id"] == item_id for i in data_store["items"]):
+    if not item_id:
+        item_id = _next_item_id(data_store["items"])
+    elif any(i["item_id"] == item_id for i in data_store["items"]):
         return jsonify({"error": "ID Aset sudah ada"}), 409
 
     new_item = {

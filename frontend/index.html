@@ -817,7 +817,6 @@
               <span class="role-note">Tambah / Hapus = Admin only &bull; Pinjam = Mahasiswa</span>
             </div>
             <div id="adminAddItemForm" class="inline-form hidden">
-              <input id="itemId" placeholder="ID Aset (contoh: I04)">
               <input id="itemName" placeholder="Nama Aset / Ruangan">
               <select id="itemCategory">
                 <option value="Electronics">Electronics</option>
@@ -1168,8 +1167,6 @@
       const item = itemsCache.find(i => i.item_id === id);
       if (!item) return;
       editingItemId = id;
-      document.getElementById("itemId").value = item.item_id;
-      document.getElementById("itemId").disabled = true;
       document.getElementById("itemName").value = item.item_name;
       document.getElementById("itemCategory").value = item.category;
       document.getElementById("itemStatus").value = item.status;
@@ -1180,8 +1177,6 @@
 
     function resetItemForm() {
       editingItemId = null;
-      document.getElementById("itemId").value = "";
-      document.getElementById("itemId").disabled = false;
       document.getElementById("itemName").value = "";
       document.getElementById("itemCategory").value = "Electronics";
       document.getElementById("itemStatus").value = "Available";
@@ -1191,12 +1186,8 @@
     }
 
     async function saveItem() {
-      const checks = editingItemId
-        ? [{ id: "itemName", label: "Nama Aset / Ruangan" }]
-        : [{ id: "itemId", label: "ID Aset" }, { id: "itemName", label: "Nama Aset / Ruangan" }];
-      if (!validateFields(checks)) return;
+      if (!validateFields([{ id: "itemName", label: "Nama Aset / Ruangan" }])) return;
 
-      const item_id = document.getElementById("itemId").value.trim();
       const item_name = document.getElementById("itemName").value.trim();
       const category = document.getElementById("itemCategory").value;
       const status = document.getElementById("itemStatus").value;
@@ -1210,7 +1201,7 @@
         : await apiFetch("/items", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ item_id, item_name, category })
+            body: JSON.stringify({ item_name, category })
           });
 
       if (!data) return;
