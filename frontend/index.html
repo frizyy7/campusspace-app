@@ -202,21 +202,24 @@
       .auth-card { padding: 36px 28px; }
     }
 
-    /* Navbar (Modern SaaS Topbar) */
-    .navbar {
-      background: var(--surface);
-      color: var(--primary);
-      padding: 14px 32px;
+    /* Sidebar Layout */
+    .app-layout {
+      min-height: 100vh;
       display: flex;
+      background: var(--bg);
+    }
+    .sidebar {
+      width: 250px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
       justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 14px;
-      border-bottom: 1px solid var(--border);
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
       position: sticky;
       top: 0;
-      z-index: 20;
+      height: 100vh;
     }
     .navbar-brand {
       font-family: 'Inter', sans-serif;
@@ -226,6 +229,9 @@
       display: flex;
       align-items: center;
       gap: 10px;
+      padding: 4px 8px 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
     }
     .navbar-logo {
       width: 34px;
@@ -240,22 +246,27 @@
       font-weight: 700;
       letter-spacing: 0.4px;
       box-shadow: 0 3px 8px rgba(30, 41, 59, 0.18);
+      flex-shrink: 0;
     }
-    .navbar-nav {
+    .sidebar-nav {
       display: flex;
+      flex-direction: column;
       gap: 6px;
-      align-items: center;
-      flex-wrap: wrap;
     }
     .nav-btn {
+      width: 100%;
+      text-align: left;
       background: transparent;
       color: var(--muted);
       border: 1px solid transparent;
-      padding: 8px 14px;
+      padding: 10px 14px;
       border-radius: 10px;
       cursor: pointer;
       font-size: 13.5px;
       font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 10px;
       transition: background 0.18s, color 0.18s;
     }
     .nav-btn:hover {
@@ -271,12 +282,33 @@
       background: #FEF2F2;
       color: var(--danger);
       border: 1px solid #FECACA;
-      margin-left: 4px;
+      justify-content: center;
+      margin-top: 12px;
     }
     .nav-btn.logout:hover {
       background: var(--danger);
       color: #fff;
       border-color: var(--danger);
+    }
+    .main-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    @media (max-width: 860px) {
+      .app-layout { flex-direction: column; }
+      .sidebar {
+        width: 100%;
+        height: auto;
+        position: static;
+        padding: 14px 16px;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .navbar-brand { padding: 0 0 12px; margin-bottom: 12px; }
+      .sidebar-nav { flex-direction: row; flex-wrap: wrap; }
+      .nav-btn { width: auto; }
+      .nav-btn.logout { margin-top: 0; }
     }
 
     /* Container & Dashboard Header */
@@ -620,175 +652,188 @@
     </div>
   </div>
 
-  <!-- HALAMAN DASHBOARD UTAMA -->
-  <div id="dashboardView" class="hidden">
-    <nav class="navbar">
-      <div class="navbar-brand">
-        <span class="navbar-logo">CS</span>
-        <span>CampusSpace</span>
-      </div>
-      <div class="navbar-nav">
-        <button class="nav-btn active" onclick="scrollToSection('top', this)">Dashboard</button>
-        <button class="nav-btn" onclick="scrollToSection('inventorySection', this)">Inventaris</button>
-        <button class="nav-btn" onclick="scrollToSection('bookingsSection', this)">Peminjaman</button>
-        <button id="navUsersBtn" class="nav-btn hidden" onclick="scrollToSection('usersSection', this)">Pengguna (Admin)</button>
-        <button class="nav-btn logout" onclick="handleLogout()">Logout</button>
-      </div>
-    </nav>
-
-    <div class="container" id="top">
-      <div class="dash-header">
-        <div>
-          <h1 class="dash-title">Dashboard</h1>
-          <p class="dash-subtitle">Selamat datang, <strong id="currentUserLabel">-</strong></p>
+  <!-- HALAMAN DASHBOARD UTAMA (SIDEBAR + MULTI-PAGE) -->
+  <div id="dashboardView" class="app-layout hidden">
+    <aside class="sidebar">
+      <div>
+        <div class="navbar-brand">
+          <span class="navbar-logo">CS</span>
+          <span>CampusSpace</span>
         </div>
-        <span class="protocol-pill">Protocol: <strong>HTTP REST API</strong> &bull; Storage: <strong>Supabase PostgreSQL</strong></span>
+        <nav class="sidebar-nav">
+          <button id="navDashboardBtn" class="nav-btn active" onclick="switchPage('pageDashboard', this, 'Dashboard')">Dashboard</button>
+          <button id="navInventoryBtn" class="nav-btn" onclick="switchPage('pageInventory', this, 'Inventaris')">Inventaris</button>
+          <button id="navBookingsBtn" class="nav-btn" onclick="switchPage('pageBookings', this, 'Peminjaman')">Peminjaman</button>
+          <button id="navUsersBtn" class="nav-btn hidden" onclick="switchPage('pageUsers', this, 'Manajemen Pengguna')">Pengguna (Admin)</button>
+        </nav>
       </div>
+      <button class="nav-btn logout" onclick="handleLogout()">Logout</button>
+    </aside>
 
-      <!-- 4 KPI CARDS -->
-      <div class="kpi-grid">
-        <div class="kpi-card">
-          <div class="kpi-top">
-            <span class="kpi-icon kpi-icon-slate" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-            </span>
-            <span class="kpi-arrow" aria-hidden="true">&#8599;</span>
+    <main class="main-content">
+      <div class="container" id="top">
+        <div class="dash-header">
+          <div>
+            <h1 class="dash-title" id="pageTitle">Dashboard</h1>
+            <p class="dash-subtitle">Selamat datang, <strong id="currentUserLabel">-</strong></p>
           </div>
-          <div class="kpi-label">Total Aset</div>
-          <div class="kpi-value" id="kpiTotal">0</div>
-          <div class="kpi-sub">Seluruh aset terdaftar</div>
+          <span class="protocol-pill">Protocol: <strong>HTTP REST API</strong> &bull; Storage: <strong>Supabase PostgreSQL</strong></span>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-top">
-            <span class="kpi-icon kpi-icon-success" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>
-            </span>
-            <span class="kpi-arrow" aria-hidden="true">&#8599;</span>
+
+        <!-- HALAMAN 1: DASHBOARD (KPI + RIWAYAT JOIN 3 ENTITAS) -->
+        <div id="pageDashboard" class="app-page">
+          <!-- 4 KPI CARDS -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-icon kpi-icon-slate" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                </span>
+                <span class="kpi-arrow" aria-hidden="true">&#8599;</span>
+              </div>
+              <div class="kpi-label">Total Aset</div>
+              <div class="kpi-value" id="kpiTotal">0</div>
+              <div class="kpi-sub">Seluruh aset terdaftar</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-icon kpi-icon-success" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>
+                </span>
+                <span class="kpi-arrow" aria-hidden="true">&#8599;</span>
+              </div>
+              <div class="kpi-label">Tersedia (Available)</div>
+              <div class="kpi-value" id="kpiAvailable" style="color: var(--success);">0</div>
+              <div class="kpi-sub">Siap untuk dipinjam</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-icon kpi-icon-danger" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+                </span>
+                <span class="kpi-arrow" aria-hidden="true">&#8599;</span>
+              </div>
+              <div class="kpi-label">Dipinjam (Borrowed)</div>
+              <div class="kpi-value" id="kpiBorrowed" style="color: var(--danger);">0</div>
+              <div class="kpi-sub">Sedang digunakan</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-icon kpi-icon-amber" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+                </span>
+                <span class="kpi-arrow" aria-hidden="true">&#8599;</span>
+              </div>
+              <div class="kpi-label">Pengajuan Pending</div>
+              <div class="kpi-value" id="kpiPending" style="color: var(--secondary-hover);">0</div>
+              <div class="kpi-sub">Menunggu persetujuan</div>
+            </div>
           </div>
-          <div class="kpi-label">Tersedia (Available)</div>
-          <div class="kpi-value" id="kpiAvailable" style="color: var(--success);">0</div>
-          <div class="kpi-sub">Siap untuk dipinjam</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-top">
-            <span class="kpi-icon kpi-icon-danger" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
-            </span>
-            <span class="kpi-arrow" aria-hidden="true">&#8599;</span>
+
+          <!-- RIWAYAT & PEMINJAMAN AKTIF (3 ENTITIES JOIN) -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Riwayat &amp; Peminjaman Aktif (Join 3 Entitas: Bookings + Users + Items)</h3>
+              <span class="role-note">Relasi otomatis dari Backend REST API</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>ID Booking</th><th>Nama Mahasiswa (NIM)</th><th>Nama Aset</th><th>Kategori</th><th>Tanggal Pinjam</th><th>Status</th></tr>
+                </thead>
+                <tbody id="joinedTable"></tbody>
+              </table>
+            </div>
           </div>
-          <div class="kpi-label">Dipinjam (Borrowed)</div>
-          <div class="kpi-value" id="kpiBorrowed" style="color: var(--danger);">0</div>
-          <div class="kpi-sub">Sedang digunakan</div>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-top">
-            <span class="kpi-icon kpi-icon-amber" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
-            </span>
-            <span class="kpi-arrow" aria-hidden="true">&#8599;</span>
+
+        <!-- HALAMAN 2: INVENTARIS (ITEMS) -->
+        <div id="pageInventory" class="app-page hidden">
+          <div class="card" id="inventorySection">
+            <div class="card-header">
+              <h3>1. Inventaris (Items)</h3>
+              <span class="role-note">Tambah / Hapus = Admin only &bull; Pinjam = Mahasiswa</span>
+            </div>
+            <div id="adminAddItemForm" class="inline-form hidden">
+              <input id="itemId" placeholder="ID Aset (contoh: I04)">
+              <input id="itemName" placeholder="Nama Aset / Ruangan">
+              <select id="itemCategory">
+                <option value="Electronics">Electronics</option>
+                <option value="Room">Room</option>
+              </select>
+              <select id="itemStatus" class="hidden">
+                <option value="Available">Available</option>
+                <option value="Borrowed">Borrowed</option>
+              </select>
+              <button id="itemSubmitBtn" onclick="saveItem()">+ Add</button>
+              <button id="itemCancelEditBtn" class="secondary hidden" onclick="resetItemForm()">Batal</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>ID</th><th>Nama Aset</th><th>Kategori</th><th>Status</th><th>Aksi</th></tr>
+                </thead>
+                <tbody id="itemsTable"></tbody>
+              </table>
+            </div>
           </div>
-          <div class="kpi-label">Pengajuan Pending</div>
-          <div class="kpi-value" id="kpiPending" style="color: var(--secondary-hover);">0</div>
-          <div class="kpi-sub">Menunggu persetujuan</div>
         </div>
-      </div>
 
-      <!-- 1. INVENTARIS (ITEMS) -->
-      <div class="card" id="inventorySection">
-        <div class="card-header">
-          <h3>1. Inventaris (Items)</h3>
-          <span class="role-note">Tambah / Hapus = Admin only &bull; Pinjam = Mahasiswa</span>
+        <!-- HALAMAN 3: PEMINJAMAN (BOOKINGS) -->
+        <div id="pageBookings" class="app-page hidden">
+          <div class="card" id="bookingsSection">
+            <div class="card-header">
+              <h3>2. Pengajuan Peminjaman (Bookings)</h3>
+              <span class="role-note">Approve = Admin only &bull; Cancel = Pemilik / Admin</span>
+            </div>
+            <div class="inline-form">
+              <input id="bookingId" placeholder="ID Booking (contoh: B02)">
+              <select id="userSelect"></select>
+              <select id="itemSelect"></select>
+              <input id="borrowDate" type="date">
+              <button onclick="addBooking()">Submit</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>ID</th><th>Mahasiswa</th><th>Aset</th><th>Tanggal</th><th>Status</th><th>Aksi</th></tr>
+                </thead>
+                <tbody id="bookingsTable"></tbody>
+              </table>
+            </div>
+          </div>
         </div>
-        <div id="adminAddItemForm" class="inline-form hidden">
-          <input id="itemId" placeholder="ID Aset (contoh: I04)">
-          <input id="itemName" placeholder="Nama Aset / Ruangan">
-          <select id="itemCategory">
-            <option value="Electronics">Electronics</option>
-            <option value="Room">Room</option>
-          </select>
-          <select id="itemStatus" class="hidden">
-            <option value="Available">Available</option>
-            <option value="Borrowed">Borrowed</option>
-          </select>
-          <button id="itemSubmitBtn" onclick="saveItem()">+ Add</button>
-          <button id="itemCancelEditBtn" class="secondary hidden" onclick="resetItemForm()">Batal</button>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>ID</th><th>Nama Aset</th><th>Kategori</th><th>Status</th><th>Aksi</th></tr>
-            </thead>
-            <tbody id="itemsTable"></tbody>
-          </table>
-        </div>
-      </div>
 
-      <!-- 2. PEMINJAMAN (BOOKINGS) -->
-      <div class="card" id="bookingsSection">
-        <div class="card-header">
-          <h3>2. Pengajuan Peminjaman (Bookings)</h3>
-          <span class="role-note">Approve = Admin only &bull; Cancel = Pemilik / Admin</span>
-        </div>
-        <div class="inline-form">
-          <input id="bookingId" placeholder="ID Booking (contoh: B02)">
-          <select id="userSelect"></select>
-          <select id="itemSelect"></select>
-          <input id="borrowDate" type="date">
-          <button onclick="addBooking()">Submit</button>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>ID</th><th>Mahasiswa</th><th>Aset</th><th>Tanggal</th><th>Status</th><th>Aksi</th></tr>
-            </thead>
-            <tbody id="bookingsTable"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- 3. RIWAYAT & PEMINJAMAN AKTIF (3 ENTITIES JOIN) -->
-      <div class="card">
-        <div class="card-header">
-          <h3>3. Riwayat & Peminjaman Aktif (Join 3 Entitas: Bookings + Users + Items)</h3>
-          <span class="role-note">Relasi otomatis dari Backend REST API</span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>ID Booking</th><th>Nama Mahasiswa (NIM)</th><th>Nama Aset</th><th>Kategori</th><th>Tanggal Pinjam</th><th>Status</th></tr>
-            </thead>
-            <tbody id="joinedTable"></tbody>
-          </table>
+        <!-- HALAMAN 4: MANAJEMEN PENGGUNA (CRUD USERS - ADMIN ONLY) -->
+        <div id="pageUsers" class="app-page hidden">
+          <div class="card hidden" id="usersSection">
+            <div class="card-header">
+              <h3>4. Manajemen Pengguna (CRUD Users &mdash; Admin Only)</h3>
+              <span class="role-note">Kelola akun mahasiswa dan administrator</span>
+            </div>
+            <div id="adminUserForm" class="inline-form">
+              <input id="userName" placeholder="Nama Lengkap">
+              <input id="userStudentId" placeholder="Student ID (NIM)">
+              <input id="userPassword" type="password" placeholder="Password">
+              <select id="userRole">
+                <option value="student">student</option>
+                <option value="admin">admin</option>
+              </select>
+              <button id="userSubmitBtn" onclick="saveUser()">+ Add</button>
+              <button id="userCancelEditBtn" class="secondary hidden" onclick="resetUserForm()">Batal</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>User ID</th><th>Nama</th><th>Student ID</th><th>Role</th><th>Aksi</th></tr>
+                </thead>
+                <tbody id="usersTable"></tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
-
-      <!-- 4. MANAJEMEN PENGGUNA (CRUD USERS - ADMIN ONLY) -->
-      <div class="card hidden" id="usersSection">
-        <div class="card-header">
-          <h3>4. Manajemen Pengguna (CRUD Users &mdash; Admin Only)</h3>
-          <span class="role-note">Kelola akun mahasiswa dan administrator</span>
-        </div>
-        <div id="adminUserForm" class="inline-form">
-          <input id="userName" placeholder="Nama Lengkap">
-          <input id="userStudentId" placeholder="Student ID (NIM)">
-          <input id="userPassword" type="password" placeholder="Password">
-          <select id="userRole">
-            <option value="student">student</option>
-            <option value="admin">admin</option>
-          </select>
-          <button id="userSubmitBtn" onclick="saveUser()">+ Add</button>
-          <button id="userCancelEditBtn" class="secondary hidden" onclick="resetUserForm()">Batal</button>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>User ID</th><th>Nama</th><th>Student ID</th><th>Role</th><th>Aksi</th></tr>
-            </thead>
-            <tbody id="usersTable"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+    </main>
   </div>
 
   <script>
@@ -838,6 +883,7 @@
       document.getElementById("usersSection").classList.toggle("hidden", !isAdmin);
       document.getElementById("navUsersBtn").classList.toggle("hidden", !isAdmin);
 
+      switchPage("pageDashboard", document.getElementById("navDashboardBtn"), "Dashboard");
       loadDashboard();
     }
 
@@ -883,12 +929,16 @@
       switchAuth("login");
     }
 
-    function scrollToSection(id, btn) {
+    function switchPage(pageId, btn, titleText) {
+      document.querySelectorAll(".app-page").forEach(el => el.classList.add("hidden"));
+      document.getElementById(pageId)?.classList.remove("hidden");
       if (btn) {
-        document.querySelectorAll(".navbar-nav .nav-btn:not(.logout)").forEach(el => el.classList.remove("active"));
+        document.querySelectorAll(".sidebar-nav .nav-btn").forEach(el => el.classList.remove("active"));
         btn.classList.add("active");
       }
-      document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+      if (titleText) {
+        document.getElementById("pageTitle").textContent = titleText;
+      }
     }
 
     async function loadDashboard() {
@@ -993,7 +1043,7 @@
 
     function quickSelectItem(itemId) {
       document.getElementById("itemSelect").value = itemId;
-      scrollToSection("bookingsSection");
+      switchPage("pageBookings", document.getElementById("navBookingsBtn"), "Peminjaman");
     }
 
     // CRUD ITEMS
@@ -1043,6 +1093,7 @@
 
       if (!data) return;
       resetItemForm();
+      switchPage("pageDashboard", document.getElementById("navDashboardBtn"), "Dashboard");
       loadDashboard();
     }
 
@@ -1050,6 +1101,7 @@
       const data = await apiFetch(`/items/${id}`, { method: "DELETE" });
       if (!data) return;
       if (editingItemId === id) resetItemForm();
+      switchPage("pageDashboard", document.getElementById("navDashboardBtn"), "Dashboard");
       loadDashboard();
     }
 
@@ -1066,6 +1118,7 @@
       });
       if (!data) return;
       document.getElementById("bookingId").value = "";
+      switchPage("pageDashboard", document.getElementById("navDashboardBtn"), "Dashboard");
       loadDashboard();
     }
 
@@ -1129,6 +1182,7 @@
         document.getElementById("currentUserLabel").textContent = `${currentUser.name} (${currentUser.role.toUpperCase()})`;
       }
       resetUserForm();
+      switchPage("pageDashboard", document.getElementById("navDashboardBtn"), "Dashboard");
       loadDashboard();
     }
 
@@ -1136,6 +1190,7 @@
       const data = await apiFetch(`/users/${id}`, { method: "DELETE" });
       if (!data) return;
       if (editingUserId === id) resetUserForm();
+      switchPage("pageDashboard", document.getElementById("navDashboardBtn"), "Dashboard");
       loadDashboard();
     }
 
