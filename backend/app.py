@@ -17,6 +17,13 @@ except ImportError:
 app = Flask(__name__)
 CORS(app)  # Mengizinkan komunikasi HTTP antara Front-End dan Back-End lintas origin/port
 
+
+@app.after_request
+def add_no_cache_headers(response):
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    return response
+
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip()
 SUPABASE_KEY = os.getenv("SUPABASE_KEY", "").strip()
 
