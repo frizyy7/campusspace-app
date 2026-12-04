@@ -547,6 +547,64 @@
     tbody tr:last-child td { border-bottom: none; }
     tbody tr:hover td { background: #F8FAFC; }
     .hidden { display: none !important; }
+
+    /* Modal Overlay */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+    .modal-card {
+      background: var(--surface);
+      width: 100%;
+      max-width: 440px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 48px rgba(15, 23, 42, 0.22);
+      padding: 28px;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .modal-header h3 { font-size: 18px; color: var(--primary); }
+    .modal-close {
+      background: transparent;
+      color: var(--muted);
+      font-size: 20px;
+      line-height: 1;
+      padding: 4px 8px;
+    }
+    .modal-close:hover { background: #F1F5F9; color: var(--primary); }
+    .modal-card select {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid #CBD5E1;
+      border-radius: 8px;
+      font-size: 14px;
+      color: var(--text);
+      background: #F8FAFC;
+      outline: none;
+    }
+    .modal-card select:focus {
+      background: var(--surface);
+      border-color: var(--secondary);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 20px;
+    }
   </style>
 </head>
 <body>
@@ -867,18 +925,7 @@
           <div class="card hidden" id="usersSection">
             <div class="card-header">
               <h3>4. Manajemen Pengguna (CRUD Users &mdash; Admin Only)</h3>
-              <span class="role-note">Kelola akun mahasiswa dan administrator</span>
-            </div>
-            <div id="adminUserForm" class="inline-form">
-              <input id="userName" placeholder="Nama Lengkap">
-              <input id="userStudentId" placeholder="Student ID (NIM)">
-              <input id="userPassword" type="password" placeholder="Password">
-              <select id="userRole">
-                <option value="student">student</option>
-                <option value="admin">admin</option>
-              </select>
-              <button id="userSubmitBtn" onclick="saveUser()">+ Add</button>
-              <button id="userCancelEditBtn" class="secondary hidden" onclick="resetUserForm()">Batal</button>
+              <button onclick="openUserModal()">+ Tambah Pengguna</button>
             </div>
             <div class="table-wrap">
               <table>
@@ -892,6 +939,39 @@
         </div>
       </div>
     </main>
+  </div>
+
+  <!-- MODAL OVERLAY TAMBAH / EDIT PENGGUNA -->
+  <div id="userModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeUserModal()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="userModalTitle">Tambah Pengguna</h3>
+        <button type="button" class="modal-close" onclick="closeUserModal()" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="form-group">
+        <label>Nama Lengkap</label>
+        <input id="userName" placeholder="Nama Lengkap">
+      </div>
+      <div class="form-group">
+        <label>Student ID (NIM)</label>
+        <input id="userStudentId" placeholder="Student ID (NIM)">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input id="userPassword" type="password" placeholder="Password">
+      </div>
+      <div class="form-group">
+        <label>Role</label>
+        <select id="userRole">
+          <option value="student">student</option>
+          <option value="admin">admin</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="secondary" onclick="closeUserModal()">Batal</button>
+        <button type="button" id="userSubmitBtn" onclick="saveUser()">Simpan</button>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -1246,29 +1326,40 @@
       if (data) loadDashboard();
     }
 
-    // CRUD USERS (ADMIN)
+    // CRUD USERS (ADMIN MODAL)
+    function openUserModal() {
+      resetUserForm();
+      document.getElementById("userModal").classList.remove("hidden");
+    }
+
+    function closeUserModal() {
+      resetUserForm();
+      document.getElementById("userModal").classList.add("hidden");
+    }
+
     function startEditUser(id) {
       const user = usersCache.find(u => u.user_id === id);
       if (!user) return;
       editingUserId = id;
+      document.getElementById("userModalTitle").textContent = "Edit Pengguna";
       document.getElementById("userName").value = user.name;
       document.getElementById("userStudentId").value = user.student_id;
       document.getElementById("userPassword").value = "";
       document.getElementById("userPassword").placeholder = "Password baru (opsional)";
       document.getElementById("userRole").value = user.role;
       document.getElementById("userSubmitBtn").textContent = "Update";
-      document.getElementById("userCancelEditBtn").classList.remove("hidden");
+      document.getElementById("userModal").classList.remove("hidden");
     }
 
     function resetUserForm() {
       editingUserId = null;
+      document.getElementById("userModalTitle").textContent = "Tambah Pengguna";
       document.getElementById("userName").value = "";
       document.getElementById("userStudentId").value = "";
       document.getElementById("userPassword").value = "";
       document.getElementById("userPassword").placeholder = "Password";
       document.getElementById("userRole").value = "student";
-      document.getElementById("userSubmitBtn").textContent = "+ Add";
-      document.getElementById("userCancelEditBtn").classList.add("hidden");
+      document.getElementById("userSubmitBtn").textContent = "Simpan";
     }
 
     async function saveUser() {
@@ -1300,8 +1391,7 @@
         localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
         document.getElementById("currentUserLabel").textContent = `${currentUser.name} (${currentUser.role.toUpperCase()})`;
       }
-      resetUserForm();
-      switchPage("pageDashboard", document.getElementById("navDashboardBtn"), "Dashboard");
+      closeUserModal();
       loadDashboard();
     }
 
