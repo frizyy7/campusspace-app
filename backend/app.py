@@ -60,6 +60,16 @@ def _next_user_id(users_list):
     return f"U{max_num + 1:02d}"
 
 
+def _next_booking_id(bookings_list):
+    """Generate booking_id berikutnya (B01, B02, ...) secara otomatis & unik."""
+    max_num = 0
+    for b in bookings_list:
+        bid = b.get("booking_id", "")
+        if bid.startswith("B") and bid[1:].isdigit():
+            max_num = max(max_num, int(bid[1:]))
+    return f"B{max_num + 1:02d}"
+
+
 # ==========================================
 # ENDPOINT AUTENTIKASI (LOGIN & REGISTER)
 # ==========================================
@@ -355,13 +365,17 @@ def handle_bookings():
     item_id = body.get("item_id", "").strip()
     borrow_date = body.get("borrow_date", "").strip()
 
-    if not booking_id or not user_id or not item_id or not borrow_date:
+    if not user_id or not item_id or not borrow_date:
         return jsonify({"error": "Semua data peminjaman wajib diisi"}), 400
 
     if supabase:
-        existing = supabase.table("bookings").select("booking_id").eq("booking_id", booking_id).execute()
-        if existing.data:
-            return jsonify({"error": "ID Booking sudah digunakan"}), 409
+        if not booking_id:
+            all_bookings = supabase.table("bookings").select("booking_id").execute().data
+            booking_id = _next_booking_id(all_bookings)
+        else:
+            existing = supabase.table("bookings").select("booking_id").eq("booking_id", booking_id).execute()
+            if existing.data:
+                return jsonify({"error": "ID Booking sudah digunakan"}), 409
 
         user_check = supabase.table("users").select("user_id").eq("user_id", user_id).execute()
         if not user_check.data:
@@ -383,7 +397,9 @@ def handle_bookings():
         res = supabase.table("bookings").insert(new_booking).execute()
         return jsonify(res.data[0]), 201
 
-    if any(b["booking_id"] == booking_id for b in data_store["bookings"]):
+    if not booking_id:
+        booking_id = _next_booking_id(data_store["bookings"])
+    elif any(b["booking_id"] == booking_id for b in data_store["bookings"]):
         return jsonify({"error": "ID Booking sudah digunakan"}), 409
 
     user = next((u for u in data_store["users"] if u["user_id"] == user_id), None)

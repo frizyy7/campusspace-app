@@ -829,7 +829,6 @@
               <span class="role-note">Approve = Admin only &bull; Cancel = Pemilik / Admin</span>
             </div>
             <div class="inline-form">
-              <input id="bookingId" placeholder="ID Booking (contoh: B02)">
               <select id="userSelect"></select>
               <select id="itemSelect"></select>
               <input id="borrowDate" type="date">
@@ -1212,21 +1211,18 @@
     // CRUD BOOKINGS
     async function addBooking() {
       if (!validateFields([
-        { id: "bookingId", label: "ID Booking" },
         { id: "borrowDate", label: "Tanggal Pinjam" }
       ])) return;
 
-      const booking_id = document.getElementById("bookingId").value.trim();
       const user_id = document.getElementById("userSelect").value;
       const item_id = document.getElementById("itemSelect").value;
       const borrow_date = document.getElementById("borrowDate").value;
       const data = await apiFetch("/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ booking_id, user_id, item_id, borrow_date })
+        body: JSON.stringify({ user_id, item_id, borrow_date })
       });
       if (!data) return;
-      document.getElementById("bookingId").value = "";
       switchPage("pageDashboard", document.getElementById("navDashboardBtn"), "Dashboard");
       loadDashboard();
     }
