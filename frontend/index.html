@@ -293,7 +293,34 @@
       position: sticky;
       top: 0;
       height: 100vh;
+      transition: width 0.22s ease, padding 0.22s ease;
     }
+    .sidebar-collapse-btn {
+      position: absolute;
+      right: -13px;
+      top: 30px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+      z-index: 25;
+      cursor: pointer;
+    }
+    .sidebar-collapse-btn:hover { background: #F1F5F9; color: var(--primary); }
+    .sidebar-collapse-btn svg { transition: transform 0.22s ease; }
+    .sidebar.collapsed { width: 76px; padding: 24px 12px; }
+    .sidebar.collapsed .navbar-brand { justify-content: center; padding: 4px 0 20px; }
+    .sidebar.collapsed .navbar-brand > span:not(.navbar-logo),
+    .sidebar.collapsed .nav-btn > span { display: none; }
+    .sidebar.collapsed .nav-btn { justify-content: center; padding: 10px 0; }
+    .sidebar.collapsed .sidebar-collapse-btn svg { transform: rotate(180deg); }
     .navbar-brand {
       font-family: 'Inter', sans-serif;
       font-weight: 700;
@@ -419,6 +446,7 @@
         box-shadow: 0 20px 45px rgba(15, 23, 42, 0.22);
       }
       .sidebar.open { transform: translateX(0); }
+      .sidebar-collapse-btn { display: none; }
       .sidebar-backdrop.open {
         display: block;
         position: fixed;
@@ -868,6 +896,9 @@
     </header>
 
     <aside id="appSidebar" class="sidebar">
+      <button type="button" class="sidebar-collapse-btn" onclick="toggleSidebarCollapse()" aria-label="Ciutkan navigasi" title="Ciutkan navigasi">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
       <div>
         <div class="navbar-brand">
           <span class="navbar-logo">CS</span>
@@ -1327,6 +1358,10 @@
       resetUserForm();
       document.getElementById("dashboardView").classList.add("hidden");
       switchAuth("login");
+    }
+
+    function toggleSidebarCollapse() {
+      document.getElementById("appSidebar").classList.toggle("collapsed");
     }
 
     function toggleSidebar(force) {
