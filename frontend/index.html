@@ -305,9 +305,14 @@
       color: var(--primary);
     }
     .nav-btn.active {
-      background: #F1F5F9;
-      color: var(--primary);
+      background: var(--secondary);
+      color: #fff;
       font-weight: 600;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
+    }
+    .nav-btn.active:hover {
+      background: var(--secondary-hover);
+      color: #fff;
     }
     .nav-btn.logout {
       background: #FEF2F2;
