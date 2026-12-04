@@ -133,24 +133,39 @@ def handle_users():
         return jsonify(data_store["users"]), 200
 
     body = request.get_json(force=True)
+    name = body.get("name", "").strip()
+    student_id = body.get("student_id", "").strip()
+    password = body.get("password", "123").strip() or "123"
+    role = body.get("role", "student").strip() or "student"
+
+    if not name or not student_id:
+        return jsonify({"error": "Nama dan Student ID wajib diisi"}), 400
+
     if supabase:
+        existing = supabase.table("users").select("user_id").eq("student_id", student_id).execute()
+        if existing.data:
+            return jsonify({"error": "Student ID sudah terdaftar"}), 409
+
         all_users = supabase.table("users").select("user_id").execute().data
         new_user = {
             "user_id": body.get("user_id") or _next_user_id(all_users),
-            "name": body.get("name", ""),
-            "student_id": body.get("student_id", ""),
-            "password": body.get("password", "123"),
-            "role": body.get("role", "student")
+            "name": name,
+            "student_id": student_id,
+            "password": password,
+            "role": role
         }
         res = supabase.table("users").insert(new_user).execute()
         return jsonify(res.data[0]), 201
 
+    if any(u["student_id"] == student_id for u in data_store["users"]):
+        return jsonify({"error": "Student ID sudah terdaftar"}), 409
+
     new_user = {
         "user_id": body.get("user_id") or _next_user_id(data_store["users"]),
-        "name": body.get("name", ""),
-        "student_id": body.get("student_id", ""),
-        "password": body.get("password", "123"),
-        "role": body.get("role", "student")
+        "name": name,
+        "student_id": student_id,
+        "password": password,
+        "role": role
     }
     data_store["users"].append(new_user)
     return jsonify(new_user), 201
@@ -159,7 +174,7 @@ def handle_users():
 @app.route("/api/users/<user_id>", methods=["PUT", "DELETE"])
 def modify_user(user_id):
     if supabase:
-        existing = supabase.table("users").select("user_id, name, student_id, role").eq("user_id", user_id).execute()
+        existing = supabase.table("users").select("user_id, name, student_id, password, role").eq("user_id", user_id).execute()
         if not existing.data:
             return jsonify({"error": "User tidak ditemukan"}), 404
         user = existing.data[0]
@@ -167,10 +182,13 @@ def modify_user(user_id):
         if request.method == "PUT":
             body = request.get_json(force=True)
             updates = {
-                "name": body.get("name", user["name"]),
-                "student_id": body.get("student_id", user["student_id"]),
-                "role": body.get("role", user["role"])
+                "name": body.get("name", user["name"]).strip() or user["name"],
+                "student_id": body.get("student_id", user["student_id"]).strip() or user["student_id"],
+                "role": body.get("role", user["role"]).strip() or user["role"]
             }
+            new_pw = body.get("password", "").strip()
+            if new_pw:
+                updates["password"] = new_pw
             res = supabase.table("users").update(updates).eq("user_id", user_id).execute()
             return jsonify(res.data[0]), 200
 
@@ -183,9 +201,12 @@ def modify_user(user_id):
 
     if request.method == "PUT":
         body = request.get_json(force=True)
-        user["name"] = body.get("name", user["name"])
-        user["student_id"] = body.get("student_id", user["student_id"])
-        user["role"] = body.get("role", user["role"])
+        user["name"] = body.get("name", user["name"]).strip() or user["name"]
+        user["student_id"] = body.get("student_id", user["student_id"]).strip() or user["student_id"]
+        user["role"] = body.get("role", user["role"]).strip() or user["role"]
+        new_pw = body.get("password", "").strip()
+        if new_pw:
+            user["password"] = new_pw
         return jsonify(user), 200
 
     data_store["users"].remove(user)
@@ -335,6 +356,16 @@ def handle_bookings():
         if existing.data:
             return jsonify({"error": "ID Booking sudah digunakan"}), 409
 
+        user_check = supabase.table("users").select("user_id").eq("user_id", user_id).execute()
+        if not user_check.data:
+            return jsonify({"error": "User tidak ditemukan"}), 404
+
+        item_check = supabase.table("items").select("item_id, status").eq("item_id", item_id).execute()
+        if not item_check.data:
+            return jsonify({"error": "Aset tidak ditemukan"}), 404
+        if item_check.data[0]["status"] != "Available":
+            return jsonify({"error": "Aset sedang dipinjam"}), 400
+
         new_booking = {
             "booking_id": booking_id,
             "user_id": user_id,
@@ -347,6 +378,16 @@ def handle_bookings():
 
     if any(b["booking_id"] == booking_id for b in data_store["bookings"]):
         return jsonify({"error": "ID Booking sudah digunakan"}), 409
+
+    user = next((u for u in data_store["users"] if u["user_id"] == user_id), None)
+    if not user:
+        return jsonify({"error": "User tidak ditemukan"}), 404
+
+    item = next((i for i in data_store["items"] if i["item_id"] == item_id), None)
+    if not item:
+        return jsonify({"error": "Aset tidak ditemukan"}), 404
+    if item["status"] != "Available":
+        return jsonify({"error": "Aset sedang dipinjam"}), 400
 
     new_booking = {
         "booking_id": booking_id,
@@ -386,12 +427,13 @@ def approve_booking(booking_id):
 @app.route("/api/bookings/<booking_id>", methods=["DELETE"])
 def cancel_booking(booking_id):
     if supabase:
-        existing = supabase.table("bookings").select("booking_id, item_id").eq("booking_id", booking_id).execute()
+        existing = supabase.table("bookings").select("booking_id, item_id, status").eq("booking_id", booking_id).execute()
         if not existing.data:
             return jsonify({"error": "Booking tidak ditemukan"}), 404
 
         booking = existing.data[0]
-        supabase.table("items").update({"status": "Available"}).eq("item_id", booking["item_id"]).execute()
+        if booking["status"] == "Approved":
+            supabase.table("items").update({"status": "Available"}).eq("item_id", booking["item_id"]).execute()
         supabase.table("bookings").delete().eq("booking_id", booking_id).execute()
         return jsonify({"message": f"Booking {booking_id} dibatalkan"}), 200
 
@@ -399,9 +441,10 @@ def cancel_booking(booking_id):
     if not booking:
         return jsonify({"error": "Booking tidak ditemukan"}), 404
 
-    item = next((i for i in data_store["items"] if i["item_id"] == booking["item_id"]), None)
-    if item:
-        item["status"] = "Available"
+    if booking["status"] == "Approved":
+        item = next((i for i in data_store["items"] if i["item_id"] == booking["item_id"]), None)
+        if item:
+            item["status"] = "Available"
 
     data_store["bookings"].remove(booking)
     return jsonify({"message": f"Booking {booking_id} dibatalkan"}), 200

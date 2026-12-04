@@ -428,7 +428,10 @@
     button.danger:hover { background: #DC2626; }
     button.success { background: var(--success); }
     button.success:hover { background: #059669; }
+    button.secondary { background: #E2E8F0; color: var(--primary); }
+    button.secondary:hover { background: #CBD5E1; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .action-group { display: flex; gap: 6px; flex-wrap: wrap; }
 
     .badge {
       display: inline-flex;
@@ -625,10 +628,10 @@
         <span>CampusSpace</span>
       </div>
       <div class="navbar-nav">
-        <button class="nav-btn active" onclick="scrollToSection('top')">Dashboard</button>
-        <button class="nav-btn" onclick="scrollToSection('inventorySection')">Inventaris</button>
-        <button class="nav-btn" onclick="scrollToSection('bookingsSection')">Peminjaman</button>
-        <button id="navUsersBtn" class="nav-btn hidden" onclick="scrollToSection('usersSection')">Pengguna (Admin)</button>
+        <button class="nav-btn active" onclick="scrollToSection('top', this)">Dashboard</button>
+        <button class="nav-btn" onclick="scrollToSection('inventorySection', this)">Inventaris</button>
+        <button class="nav-btn" onclick="scrollToSection('bookingsSection', this)">Peminjaman</button>
+        <button id="navUsersBtn" class="nav-btn hidden" onclick="scrollToSection('usersSection', this)">Pengguna (Admin)</button>
         <button class="nav-btn logout" onclick="handleLogout()">Logout</button>
       </div>
     </nav>
@@ -639,7 +642,7 @@
           <h1 class="dash-title">Dashboard</h1>
           <p class="dash-subtitle">Selamat datang, <strong id="currentUserLabel">-</strong></p>
         </div>
-        <span class="protocol-pill">Protocol: <strong>HTTP REST API</strong> &bull; Storage: <strong>JSON In-Memory</strong></span>
+        <span class="protocol-pill">Protocol: <strong>HTTP REST API</strong> &bull; Storage: <strong>Supabase PostgreSQL</strong></span>
       </div>
 
       <!-- 4 KPI CARDS -->
@@ -703,7 +706,12 @@
             <option value="Electronics">Electronics</option>
             <option value="Room">Room</option>
           </select>
-          <button onclick="addItem()">+ Add</button>
+          <select id="itemStatus" class="hidden">
+            <option value="Available">Available</option>
+            <option value="Borrowed">Borrowed</option>
+          </select>
+          <button id="itemSubmitBtn" onclick="saveItem()">+ Add</button>
+          <button id="itemCancelEditBtn" class="secondary hidden" onclick="resetItemForm()">Batal</button>
         </div>
         <div class="table-wrap">
           <table>
@@ -760,6 +768,17 @@
           <h3>4. Manajemen Pengguna (CRUD Users &mdash; Admin Only)</h3>
           <span class="role-note">Kelola akun mahasiswa dan administrator</span>
         </div>
+        <div id="adminUserForm" class="inline-form">
+          <input id="userName" placeholder="Nama Lengkap">
+          <input id="userStudentId" placeholder="Student ID (NIM)">
+          <input id="userPassword" type="password" placeholder="Password">
+          <select id="userRole">
+            <option value="student">student</option>
+            <option value="admin">admin</option>
+          </select>
+          <button id="userSubmitBtn" onclick="saveUser()">+ Add</button>
+          <button id="userCancelEditBtn" class="secondary hidden" onclick="resetUserForm()">Batal</button>
+        </div>
         <div class="table-wrap">
           <table>
             <thead>
@@ -773,27 +792,38 @@
   </div>
 
   <script>
-    // Konfigurasi URL Back-End HTTP (ubah ke IP Public EC2 saat deploy ke cloud)
+    // Konfigurasi URL Back-End HTTP (ubah ke URL deploy saat production)
     const API_URL = "http://localhost:5000/api";
+    const SESSION_KEY = "campusspace_user";
     let currentUser = null;
+    let itemsCache = [];
+    let usersCache = [];
+    let editingItemId = null;
+    let editingUserId = null;
+
+    async function apiFetch(path, options = {}) {
+      try {
+        const res = await fetch(`${API_URL}${path}`, options);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || `Request gagal (${res.status})`);
+        }
+        return data;
+      } catch (err) {
+        alert(err.message || "Gagal terhubung ke server backend");
+        return null;
+      }
+    }
 
     function switchAuth(mode) {
       document.getElementById("loginView").classList.toggle("hidden", mode !== "login");
       document.getElementById("registerView").classList.toggle("hidden", mode !== "register");
     }
 
-    async function handleLogin() {
-      const student_id = document.getElementById("loginStudentId").value;
-      const password = document.getElementById("loginPassword").value;
-      const res = await fetch(`${API_URL}/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ student_id, password })
-      });
-      const data = await res.json();
-      if (!res.ok) return alert(data.error || "Login gagal");
+    function enterDashboard(user) {
+      currentUser = user;
+      localStorage.setItem(SESSION_KEY, JSON.stringify(user));
 
-      currentUser = data.user;
       document.getElementById("loginView").classList.add("hidden");
       document.getElementById("registerView").classList.add("hidden");
       document.getElementById("dashboardView").classList.remove("hidden");
@@ -807,19 +837,34 @@
       loadDashboard();
     }
 
+    async function handleLogin() {
+      const student_id = document.getElementById("loginStudentId").value;
+      const password = document.getElementById("loginPassword").value;
+      const data = await apiFetch("/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ student_id, password })
+      });
+      if (!data) return;
+
+      enterDashboard(data.user);
+    }
+
     async function handleRegister() {
       const name = document.getElementById("regName").value;
       const student_id = document.getElementById("regStudentId").value;
       const password = document.getElementById("regPassword").value;
-      const res = await fetch(`${API_URL}/register`, {
+      const data = await apiFetch("/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, student_id, password })
       });
-      const data = await res.json();
-      if (!res.ok) return alert(data.error || "Registrasi gagal");
+      if (!data) return;
 
       alert("Registrasi berhasil! Silakan login.");
+      document.getElementById("regName").value = "";
+      document.getElementById("regStudentId").value = "";
+      document.getElementById("regPassword").value = "";
       document.getElementById("loginStudentId").value = student_id;
       document.getElementById("loginPassword").value = password;
       switchAuth("login");
@@ -827,20 +872,37 @@
 
     function handleLogout() {
       currentUser = null;
+      localStorage.removeItem(SESSION_KEY);
+      resetItemForm();
+      resetUserForm();
       document.getElementById("dashboardView").classList.add("hidden");
       switchAuth("login");
     }
 
-    function scrollToSection(id) {
+    function scrollToSection(id, btn) {
+      if (btn) {
+        document.querySelectorAll(".navbar-nav .nav-btn:not(.logout)").forEach(el => el.classList.remove("active"));
+        btn.classList.add("active");
+      }
       document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
     }
 
     async function loadDashboard() {
       const [users, items, bookings] = await Promise.all([
-        fetch(`${API_URL}/users`).then(r => r.json()),
-        fetch(`${API_URL}/items`).then(r => r.json()),
-        fetch(`${API_URL}/bookings`).then(r => r.json())
+        apiFetch("/users"),
+        apiFetch("/items"),
+        apiFetch("/bookings")
       ]);
+      if (!users || !items || !bookings) return;
+
+      usersCache = users;
+      itemsCache = items;
+
+      // Default tanggal hari ini jika belum diisi
+      const borrowDateEl = document.getElementById("borrowDate");
+      if (!borrowDateEl.value) {
+        borrowDateEl.value = new Date().toISOString().split("T")[0];
+      }
 
       // Update KPI
       document.getElementById("kpiTotal").textContent = items.length;
@@ -858,7 +920,10 @@
       document.getElementById("itemsTable").innerHTML = items.map(i => {
         const badgeClass = i.status === "Available" ? "badge-available" : "badge-borrowed";
         const actionBtn = isAdmin
-          ? `<button class="danger" onclick="deleteItem('${i.item_id}')">Del</button>`
+          ? `<div class="action-group">
+               <button class="secondary" onclick="startEditItem('${i.item_id}')">Edit</button>
+               <button class="danger" onclick="deleteItem('${i.item_id}')">Del</button>
+             </div>`
           : `<button ${i.status !== "Available" ? "disabled" : ""} onclick="quickSelectItem('${i.item_id}')">Pinjam</button>`;
         return `<tr>
           <td>${i.item_id}</td>
@@ -873,19 +938,20 @@
       document.getElementById("bookingsTable").innerHTML = bookings.map(b => {
         const badgeClass = b.status === "Approved" ? "badge-approved" : "badge-pending";
         const approveBtn = (isAdmin && b.status === "Pending")
-          ? `<button class="success" onclick="approveBooking('${b.booking_id}')">Approve</button> `
+          ? `<button class="success" onclick="approveBooking('${b.booking_id}')">Approve</button>`
           : "";
         const canCancel = isAdmin || b.user_id === currentUser.user_id;
         const cancelBtn = canCancel
           ? `<button class="danger" onclick="cancelBooking('${b.booking_id}')">Cancel</button>`
-          : "-";
+          : "";
+        const actions = (approveBtn || cancelBtn) ? `<div class="action-group">${approveBtn}${cancelBtn}</div>` : "-";
         return `<tr>
           <td>${b.booking_id}</td>
           <td>${b.student_name}</td>
           <td>${b.item_name}</td>
           <td>${b.borrow_date}</td>
           <td><span class="badge ${badgeClass}">${b.status}</span></td>
-          <td>${approveBtn}${cancelBtn}</td>
+          <td>${actions}</td>
         </tr>`;
       }).join("");
 
@@ -910,7 +976,12 @@
             <td>${u.name}</td>
             <td>${u.student_id}</td>
             <td>${u.role}</td>
-            <td>${u.user_id !== currentUser.user_id ? `<button class="danger" onclick="deleteUser('${u.user_id}')">Hapus</button>` : "-"}</td>
+            <td>
+              <div class="action-group">
+                <button class="secondary" onclick="startEditUser('${u.user_id}')">Edit</button>
+                ${u.user_id !== currentUser.user_id ? `<button class="danger" onclick="deleteUser('${u.user_id}')">Hapus</button>` : ""}
+              </div>
+            </td>
           </tr>
         `).join("");
       }
@@ -921,57 +992,163 @@
       scrollToSection("bookingsSection");
     }
 
-    async function addItem() {
+    // CRUD ITEMS
+    function startEditItem(id) {
+      const item = itemsCache.find(i => i.item_id === id);
+      if (!item) return;
+      editingItemId = id;
+      document.getElementById("itemId").value = item.item_id;
+      document.getElementById("itemId").disabled = true;
+      document.getElementById("itemName").value = item.item_name;
+      document.getElementById("itemCategory").value = item.category;
+      document.getElementById("itemStatus").value = item.status;
+      document.getElementById("itemStatus").classList.remove("hidden");
+      document.getElementById("itemSubmitBtn").textContent = "Update";
+      document.getElementById("itemCancelEditBtn").classList.remove("hidden");
+    }
+
+    function resetItemForm() {
+      editingItemId = null;
+      document.getElementById("itemId").value = "";
+      document.getElementById("itemId").disabled = false;
+      document.getElementById("itemName").value = "";
+      document.getElementById("itemCategory").value = "Electronics";
+      document.getElementById("itemStatus").value = "Available";
+      document.getElementById("itemStatus").classList.add("hidden");
+      document.getElementById("itemSubmitBtn").textContent = "+ Add";
+      document.getElementById("itemCancelEditBtn").classList.add("hidden");
+    }
+
+    async function saveItem() {
       const item_id = document.getElementById("itemId").value;
       const item_name = document.getElementById("itemName").value;
       const category = document.getElementById("itemCategory").value;
-      const res = await fetch(`${API_URL}/items`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ item_id, item_name, category })
-      });
-      const data = await res.json();
-      if (!res.ok) return alert(data.error);
-      document.getElementById("itemId").value = "";
-      document.getElementById("itemName").value = "";
+      const status = document.getElementById("itemStatus").value;
+
+      const data = editingItemId
+        ? await apiFetch(`/items/${editingItemId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ item_name, category, status })
+          })
+        : await apiFetch("/items", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ item_id, item_name, category })
+          });
+
+      if (!data) return;
+      resetItemForm();
       loadDashboard();
     }
 
     async function deleteItem(id) {
-      await fetch(`${API_URL}/items/${id}`, { method: "DELETE" });
+      const data = await apiFetch(`/items/${id}`, { method: "DELETE" });
+      if (!data) return;
+      if (editingItemId === id) resetItemForm();
       loadDashboard();
     }
 
+    // CRUD BOOKINGS
     async function addBooking() {
       const booking_id = document.getElementById("bookingId").value;
       const user_id = document.getElementById("userSelect").value;
       const item_id = document.getElementById("itemSelect").value;
       const borrow_date = document.getElementById("borrowDate").value;
-      const res = await fetch(`${API_URL}/bookings`, {
+      const data = await apiFetch("/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ booking_id, user_id, item_id, borrow_date })
       });
-      const data = await res.json();
-      if (!res.ok) return alert(data.error);
+      if (!data) return;
       document.getElementById("bookingId").value = "";
       loadDashboard();
     }
 
     async function approveBooking(id) {
-      await fetch(`${API_URL}/bookings/${id}/approve`, { method: "PUT" });
-      loadDashboard();
+      const data = await apiFetch(`/bookings/${id}/approve`, { method: "PUT" });
+      if (data) loadDashboard();
     }
 
     async function cancelBooking(id) {
-      await fetch(`${API_URL}/bookings/${id}`, { method: "DELETE" });
+      const data = await apiFetch(`/bookings/${id}`, { method: "DELETE" });
+      if (data) loadDashboard();
+    }
+
+    // CRUD USERS (ADMIN)
+    function startEditUser(id) {
+      const user = usersCache.find(u => u.user_id === id);
+      if (!user) return;
+      editingUserId = id;
+      document.getElementById("userName").value = user.name;
+      document.getElementById("userStudentId").value = user.student_id;
+      document.getElementById("userPassword").value = "";
+      document.getElementById("userPassword").placeholder = "Password baru (opsional)";
+      document.getElementById("userRole").value = user.role;
+      document.getElementById("userSubmitBtn").textContent = "Update";
+      document.getElementById("userCancelEditBtn").classList.remove("hidden");
+    }
+
+    function resetUserForm() {
+      editingUserId = null;
+      document.getElementById("userName").value = "";
+      document.getElementById("userStudentId").value = "";
+      document.getElementById("userPassword").value = "";
+      document.getElementById("userPassword").placeholder = "Password";
+      document.getElementById("userRole").value = "student";
+      document.getElementById("userSubmitBtn").textContent = "+ Add";
+      document.getElementById("userCancelEditBtn").classList.add("hidden");
+    }
+
+    async function saveUser() {
+      const name = document.getElementById("userName").value;
+      const student_id = document.getElementById("userStudentId").value;
+      const password = document.getElementById("userPassword").value;
+      const role = document.getElementById("userRole").value;
+
+      const data = editingUserId
+        ? await apiFetch(`/users/${editingUserId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, student_id, password, role })
+          })
+        : await apiFetch("/users", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, student_id, password: password || "123", role })
+          });
+
+      if (!data) return;
+      if (editingUserId && currentUser && editingUserId === currentUser.user_id) {
+        currentUser = { ...currentUser, ...data };
+        localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+        document.getElementById("currentUserLabel").textContent = `${currentUser.name} (${currentUser.role.toUpperCase()})`;
+      }
+      resetUserForm();
       loadDashboard();
     }
 
     async function deleteUser(id) {
-      await fetch(`${API_URL}/users/${id}`, { method: "DELETE" });
+      const data = await apiFetch(`/users/${id}`, { method: "DELETE" });
+      if (!data) return;
+      if (editingUserId === id) resetUserForm();
       loadDashboard();
     }
+
+    // Pulihkan sesi login otomatis saat halaman di-refresh
+    document.addEventListener("DOMContentLoaded", () => {
+      const saved = localStorage.getItem(SESSION_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.user_id) {
+            enterDashboard(parsed);
+          }
+        } catch {
+          localStorage.removeItem(SESSION_KEY);
+        }
+      }
+    });
   </script>
 </body>
 </html>
