@@ -920,19 +920,7 @@
           <div class="card" id="inventorySection">
             <div class="card-header">
               <h3>1. Inventaris (Items)</h3>
-            </div>
-            <div id="adminAddItemForm" class="inline-form hidden">
-              <input id="itemName" placeholder="Nama Aset / Ruangan">
-              <select id="itemCategory">
-                <option value="Electronics">Electronics</option>
-                <option value="Room">Room</option>
-              </select>
-              <select id="itemStatus" class="hidden">
-                <option value="Available">Available</option>
-                <option value="Borrowed">Borrowed</option>
-              </select>
-              <button id="itemSubmitBtn" onclick="saveItem()">+ Add</button>
-              <button id="itemCancelEditBtn" class="secondary hidden" onclick="resetItemForm()">Batal</button>
+              <button id="adminAddItemBtn" class="hidden" onclick="openItemModal()">+ Tambah Aset</button>
             </div>
             <div class="table-wrap">
               <table>
@@ -950,12 +938,7 @@
           <div class="card" id="bookingsSection">
             <div class="card-header">
               <h3>2. Pengajuan Peminjaman (Bookings)</h3>
-            </div>
-            <div class="inline-form">
-              <select id="userSelect"></select>
-              <select id="itemSelect"></select>
-              <input id="borrowDate" type="date">
-              <button onclick="addBooking()">Submit</button>
+              <button onclick="openBookingModal()">+ Ajukan Peminjaman</button>
             </div>
             <div class="table-wrap">
               <table>
@@ -987,6 +970,64 @@
         </div>
       </div>
     </main>
+  </div>
+
+  <!-- MODAL OVERLAY TAMBAH / EDIT ASET -->
+  <div id="itemModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeItemModal()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="itemModalTitle">Tambah Aset</h3>
+        <button type="button" class="modal-close" onclick="closeItemModal()" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="form-group">
+        <label>Nama Aset / Ruangan</label>
+        <input id="itemName" placeholder="Nama Aset / Ruangan">
+      </div>
+      <div class="form-group">
+        <label>Kategori</label>
+        <select id="itemCategory">
+          <option value="Electronics">Electronics</option>
+          <option value="Room">Room</option>
+        </select>
+      </div>
+      <div class="form-group hidden" id="itemStatusGroup">
+        <label>Status</label>
+        <select id="itemStatus">
+          <option value="Available">Available</option>
+          <option value="Borrowed">Borrowed</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="secondary" onclick="closeItemModal()">Batal</button>
+        <button type="button" id="itemSubmitBtn" onclick="saveItem()">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL OVERLAY AJUKAN PEMINJAMAN -->
+  <div id="bookingModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeBookingModal()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Ajukan Peminjaman</h3>
+        <button type="button" class="modal-close" onclick="closeBookingModal()" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="form-group">
+        <label>Mahasiswa</label>
+        <select id="userSelect"></select>
+      </div>
+      <div class="form-group">
+        <label>Aset / Ruangan</label>
+        <select id="itemSelect"></select>
+      </div>
+      <div class="form-group">
+        <label>Tanggal Pinjam</label>
+        <input id="borrowDate" type="date">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="secondary" onclick="closeBookingModal()">Batal</button>
+        <button type="button" onclick="addBooking()">Submit</button>
+      </div>
+    </div>
   </div>
 
   <!-- MODAL OVERLAY TAMBAH / EDIT PENGGUNA -->
@@ -1075,7 +1116,7 @@
       document.getElementById("currentUserLabel").textContent = `${currentUser.name} (${currentUser.role.toUpperCase()})`;
 
       const isAdmin = currentUser.role === "admin";
-      document.getElementById("adminAddItemForm").classList.toggle("hidden", !isAdmin);
+      document.getElementById("adminAddItemBtn").classList.toggle("hidden", !isAdmin);
       document.getElementById("usersSection").classList.toggle("hidden", !isAdmin);
       document.getElementById("navUsersBtn").classList.toggle("hidden", !isAdmin);
 
@@ -1310,29 +1351,41 @@
     function quickSelectItem(itemId) {
       document.getElementById("itemSelect").value = itemId;
       switchPage("pageBookings", document.getElementById("navBookingsBtn"), "Peminjaman");
+      openBookingModal();
     }
 
-    // CRUD ITEMS
+    // CRUD ITEMS (MODAL)
+    function openItemModal() {
+      resetItemForm();
+      document.getElementById("itemModal").classList.remove("hidden");
+    }
+
+    function closeItemModal() {
+      resetItemForm();
+      document.getElementById("itemModal").classList.add("hidden");
+    }
+
     function startEditItem(id) {
       const item = itemsCache.find(i => i.item_id === id);
       if (!item) return;
       editingItemId = id;
+      document.getElementById("itemModalTitle").textContent = "Edit Aset";
       document.getElementById("itemName").value = item.item_name;
       document.getElementById("itemCategory").value = item.category;
       document.getElementById("itemStatus").value = item.status;
-      document.getElementById("itemStatus").classList.remove("hidden");
+      document.getElementById("itemStatusGroup").classList.remove("hidden");
       document.getElementById("itemSubmitBtn").textContent = "Update";
-      document.getElementById("itemCancelEditBtn").classList.remove("hidden");
+      document.getElementById("itemModal").classList.remove("hidden");
     }
 
     function resetItemForm() {
       editingItemId = null;
+      document.getElementById("itemModalTitle").textContent = "Tambah Aset";
       document.getElementById("itemName").value = "";
       document.getElementById("itemCategory").value = "Electronics";
       document.getElementById("itemStatus").value = "Available";
-      document.getElementById("itemStatus").classList.add("hidden");
-      document.getElementById("itemSubmitBtn").textContent = "+ Add";
-      document.getElementById("itemCancelEditBtn").classList.add("hidden");
+      document.getElementById("itemStatusGroup").classList.add("hidden");
+      document.getElementById("itemSubmitBtn").textContent = "Simpan";
     }
 
     async function saveItem() {
@@ -1355,20 +1408,30 @@
           });
 
       if (!data) return;
-      resetItemForm();
-      switchPage("pageDashboard", document.getElementById("navDashboardBtn"), "Dashboard");
+      closeItemModal();
       loadDashboard();
     }
 
     async function deleteItem(id) {
       const data = await apiFetch(`/items/${id}`, { method: "DELETE" });
       if (!data) return;
-      if (editingItemId === id) resetItemForm();
-      switchPage("pageDashboard", document.getElementById("navDashboardBtn"), "Dashboard");
+      if (editingItemId === id) closeItemModal();
       loadDashboard();
     }
 
-    // CRUD BOOKINGS
+    // CRUD BOOKINGS (MODAL)
+    function openBookingModal() {
+      const borrowDateEl = document.getElementById("borrowDate");
+      if (!borrowDateEl.value) {
+        borrowDateEl.value = new Date().toISOString().split("T")[0];
+      }
+      document.getElementById("bookingModal").classList.remove("hidden");
+    }
+
+    function closeBookingModal() {
+      document.getElementById("bookingModal").classList.add("hidden");
+    }
+
     async function addBooking() {
       if (!validateFields([
         { id: "borrowDate", label: "Tanggal Pinjam" }
@@ -1383,7 +1446,7 @@
         body: JSON.stringify({ user_id, item_id, borrow_date })
       });
       if (!data) return;
-      switchPage("pageDashboard", document.getElementById("navDashboardBtn"), "Dashboard");
+      closeBookingModal();
       loadDashboard();
     }
 
