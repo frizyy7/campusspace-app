@@ -42,6 +42,10 @@ alter table public.users enable row level security;
 alter table public.items enable row level security;
 alter table public.bookings enable row level security;
 
+-- Berikan hak akses ke role service_role (digunakan backend Flask)
+grant usage on schema public to service_role;
+grant all privileges on table public.users, public.items, public.bookings to service_role;
+
 -- ==========================================
 -- Seed Data Awal (Demo)
 -- ==========================================
