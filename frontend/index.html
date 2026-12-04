@@ -1137,7 +1137,18 @@
       </div>
       <div class="form-group">
         <label>Password</label>
-        <input id="userPassword" type="password" placeholder="Password">
+        <div class="password-wrap">
+          <input id="userPassword" type="password" placeholder="Password" oninput="checkUserPasswordRules(this.value)">
+          <button type="button" class="password-toggle" onclick="togglePassword('userPassword', this)" aria-label="Tampilkan password">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div class="pw-rules" id="userPwRules">
+          <span class="pw-rule" id="userRuleLen"><span class="pw-rule-dot"></span>Minimal 8 karakter</span>
+          <span class="pw-rule" id="userRuleCase"><span class="pw-rule-dot"></span>Huruf Besar &amp; Kecil</span>
+          <span class="pw-rule" id="userRuleNum"><span class="pw-rule-dot"></span>Angka</span>
+          <span class="pw-rule" id="userRuleSym"><span class="pw-rule-dot"></span>Simbol (@, #, !)</span>
+        </div>
       </div>
       <div class="form-group">
         <label>Role</label>
@@ -1612,6 +1623,19 @@
       document.getElementById("userModal").classList.add("hidden");
     }
 
+    function checkUserPasswordRules(pw) {
+      const rules = {
+        userRuleLen: pw.length >= 8,
+        userRuleCase: /[A-Z]/.test(pw) && /[a-z]/.test(pw),
+        userRuleNum: /[0-9]/.test(pw),
+        userRuleSym: /[^A-Za-z0-9]/.test(pw)
+      };
+      for (const [id, ok] of Object.entries(rules)) {
+        document.getElementById(id)?.classList.toggle("valid", ok);
+      }
+      return Object.values(rules).every(Boolean);
+    }
+
     function startEditUser(id) {
       const user = usersCache.find(u => u.user_id === id);
       if (!user) return;
@@ -1621,6 +1645,7 @@
       document.getElementById("userStudentId").value = user.student_id;
       document.getElementById("userPassword").value = "";
       document.getElementById("userPassword").placeholder = "Password baru (opsional)";
+      checkUserPasswordRules("");
       document.getElementById("userRole").value = user.role;
       document.getElementById("userSubmitBtn").textContent = "Update";
       document.getElementById("userModal").classList.remove("hidden");
@@ -1633,6 +1658,7 @@
       document.getElementById("userStudentId").value = "";
       document.getElementById("userPassword").value = "";
       document.getElementById("userPassword").placeholder = "Password";
+      checkUserPasswordRules("");
       document.getElementById("userRole").value = "student";
       document.getElementById("userSubmitBtn").textContent = "Simpan";
     }
@@ -1647,6 +1673,14 @@
       const student_id = document.getElementById("userStudentId").value.trim();
       const password = document.getElementById("userPassword").value;
       const role = document.getElementById("userRole").value;
+
+      if ((!editingUserId || password.trim()) && !checkUserPasswordRules(password)) {
+        const pwEl = document.getElementById("userPassword");
+        pwEl.classList.add("input-error");
+        pwEl.focus();
+        alert("Password harus memenuhi semua kriteria (minimal 8 karakter, huruf besar & kecil, angka, dan simbol).");
+        return;
+      }
 
       const data = editingUserId
         ? await apiFetch(`/users/${editingUserId}`, {
