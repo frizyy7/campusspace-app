@@ -1122,6 +1122,21 @@
     </div>
   </div>
 
+  <!-- MODAL OVERLAY KONFIRMASI HAPUS -->
+  <div id="confirmDeleteModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeConfirmDelete()">
+    <div class="modal-card" style="max-width: 400px;">
+      <div class="modal-header">
+        <h3>Konfirmasi Hapus</h3>
+        <button type="button" class="modal-close" onclick="closeConfirmDelete()" aria-label="Tutup">&times;</button>
+      </div>
+      <p id="confirmDeleteMsg" style="font-size: 14px; color: var(--muted); line-height: 1.6;">Apakah Anda yakin ingin menghapus data ini?</p>
+      <div class="modal-actions">
+        <button type="button" class="secondary" onclick="closeConfirmDelete()">Batal</button>
+        <button type="button" class="danger" onclick="executeConfirmDelete()">Ya, Hapus</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // Konfigurasi URL Back-End HTTP (ubah ke URL deploy saat production)
     const API_URL = "https://campusspace-app.vercel.app/api";
@@ -1131,6 +1146,24 @@
     let usersCache = [];
     let editingItemId = null;
     let editingUserId = null;
+    let pendingDeleteAction = null;
+
+    function openConfirmDelete(message, action) {
+      pendingDeleteAction = action;
+      document.getElementById("confirmDeleteMsg").textContent = message;
+      document.getElementById("confirmDeleteModal").classList.remove("hidden");
+    }
+
+    function closeConfirmDelete() {
+      pendingDeleteAction = null;
+      document.getElementById("confirmDeleteModal").classList.add("hidden");
+    }
+
+    async function executeConfirmDelete() {
+      const action = pendingDeleteAction;
+      closeConfirmDelete();
+      if (action) await action();
+    }
 
     async function apiFetch(path, options = {}) {
       try {
@@ -1481,11 +1514,13 @@
       loadDashboard();
     }
 
-    async function deleteItem(id) {
-      const data = await apiFetch(`/items/${id}`, { method: "DELETE" });
-      if (!data) return;
-      if (editingItemId === id) closeItemModal();
-      loadDashboard();
+    function deleteItem(id) {
+      openConfirmDelete(`Apakah Anda yakin ingin menghapus aset "${id}"?`, async () => {
+        const data = await apiFetch(`/items/${id}`, { method: "DELETE" });
+        if (!data) return;
+        if (editingItemId === id) closeItemModal();
+        loadDashboard();
+      });
     }
 
     // CRUD BOOKINGS (MODAL)
@@ -1524,9 +1559,11 @@
       if (data) loadDashboard();
     }
 
-    async function cancelBooking(id) {
-      const data = await apiFetch(`/bookings/${id}`, { method: "DELETE" });
-      if (data) loadDashboard();
+    function cancelBooking(id) {
+      openConfirmDelete(`Apakah Anda yakin ingin membatalkan & menghapus booking "${id}"?`, async () => {
+        const data = await apiFetch(`/bookings/${id}`, { method: "DELETE" });
+        if (data) loadDashboard();
+      });
     }
 
     // CRUD USERS (ADMIN MODAL)
@@ -1598,12 +1635,13 @@
       loadDashboard();
     }
 
-    async function deleteUser(id) {
-      const data = await apiFetch(`/users/${id}`, { method: "DELETE" });
-      if (!data) return;
-      if (editingUserId === id) resetUserForm();
-      switchPage("pageDashboard", document.getElementById("navDashboardBtn"), "Dashboard");
-      loadDashboard();
+    function deleteUser(id) {
+      openConfirmDelete(`Apakah Anda yakin ingin menghapus pengguna "${id}"?`, async () => {
+        const data = await apiFetch(`/users/${id}`, { method: "DELETE" });
+        if (!data) return;
+        if (editingUserId === id) closeUserModal();
+        loadDashboard();
+      });
     }
 
     // Pulihkan sesi login otomatis saat halaman di-refresh
