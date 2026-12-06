@@ -722,6 +722,106 @@
       gap: 10px;
       margin-top: 20px;
     }
+
+    /* Filter Bar & Empty State */
+    .filter-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .filter-bar input, .filter-bar select {
+      padding: 9px 12px;
+      border: 1px solid #CBD5E1;
+      border-radius: 8px;
+      font-size: 13px;
+      color: var(--text);
+      background: var(--bg);
+      outline: none;
+    }
+    .filter-bar input { flex: 1; min-width: 180px; }
+    .filter-bar input:focus, .filter-bar select:focus {
+      background: var(--surface);
+      border-color: var(--secondary);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
+    }
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    /* Sidebar User Profile */
+    .sidebar-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 10px;
+    }
+    .sidebar-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .sidebar-user-info { min-width: 0; }
+    .sidebar-user-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sidebar-user-role {
+      font-size: 11px;
+      color: var(--secondary-hover);
+      font-weight: 600;
+    }
+    .sidebar.collapsed .sidebar-user { justify-content: center; padding: 8px; }
+    .sidebar.collapsed .sidebar-user-info { display: none; }
+
+    /* Toast Notification */
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 340px;
+    }
+    .toast {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      padding: 12px 16px;
+      border-radius: 10px;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+      font-size: 13.5px;
+      font-weight: 500;
+      animation: toastIn 0.2s ease;
+    }
+    .toast.success { border-left-color: var(--success); }
+    .toast.error { border-left-color: var(--danger); color: #991B1B; }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
   </style>
 </head>
 <body>
@@ -923,10 +1023,19 @@
           </button>
         </nav>
       </div>
-      <button class="nav-btn logout" onclick="handleLogout()">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-        <span>Logout</span>
-      </button>
+      <div>
+        <div class="sidebar-user">
+          <span class="sidebar-avatar" id="sidebarAvatar">-</span>
+          <div class="sidebar-user-info">
+            <div class="sidebar-user-name" id="sidebarUserName">-</div>
+            <div class="sidebar-user-role" id="sidebarUserRole">-</div>
+          </div>
+        </div>
+        <button class="nav-btn logout" onclick="handleLogout()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Logout</span>
+        </button>
+      </div>
     </aside>
 
     <main class="main-content">
@@ -1012,6 +1121,19 @@
               <h3>1. Inventaris (Items)</h3>
               <button id="adminAddItemBtn" class="hidden" onclick="openItemModal()">+ Tambah Aset</button>
             </div>
+            <div class="filter-bar">
+              <input id="itemSearch" placeholder="Cari nama atau ID aset..." oninput="renderItemsTable()">
+              <select id="itemFilterCategory" onchange="renderItemsTable()">
+                <option value="">Semua Kategori</option>
+                <option value="Electronics">Electronics</option>
+                <option value="Room">Room</option>
+              </select>
+              <select id="itemFilterStatus" onchange="renderItemsTable()">
+                <option value="">Semua Status</option>
+                <option value="Available">Available</option>
+                <option value="Borrowed">Borrowed</option>
+              </select>
+            </div>
             <div class="table-wrap">
               <table>
                 <thead>
@@ -1029,6 +1151,14 @@
             <div class="card-header">
               <h3>2. Pengajuan Peminjaman (Bookings)</h3>
               <button onclick="openBookingModal()">+ Ajukan Peminjaman</button>
+            </div>
+            <div class="filter-bar">
+              <input id="bookingSearch" placeholder="Cari mahasiswa, aset, atau ID booking..." oninput="renderBookingsTable()">
+              <select id="bookingFilterStatus" onchange="renderBookingsTable()">
+                <option value="">Semua Status</option>
+                <option value="Pending">Pending</option>
+                <option value="Approved">Approved</option>
+              </select>
             </div>
             <div class="table-wrap">
               <table>
@@ -1179,16 +1309,28 @@
     </div>
   </div>
 
+  <div id="toastContainer" class="toast-container"></div>
+
   <script>
     // Konfigurasi URL Back-End HTTP (ubah ke URL deploy saat production)
     const API_URL = "https://campusspace-app.vercel.app/api";
     const SESSION_KEY = "campusspace_user";
     let currentUser = null;
     let itemsCache = [];
+    let bookingsCache = [];
     let usersCache = [];
     let editingItemId = null;
     let editingUserId = null;
     let pendingDeleteAction = null;
+
+    function showToast(message, type = "success") {
+      const container = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      el.className = `toast ${type}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
 
     function openConfirmDelete(message, action) {
       pendingDeleteAction = action;
@@ -1220,7 +1362,7 @@
         }
         return data;
       } catch (err) {
-        alert(err.message || "Gagal terhubung ke server backend");
+        showToast(err.message || "Gagal terhubung ke server backend", "error");
         return null;
       }
     }
@@ -1248,6 +1390,10 @@
       document.getElementById("registerView").classList.add("hidden");
       document.getElementById("dashboardView").classList.remove("hidden");
       document.getElementById("currentUserLabel").textContent = `${currentUser.name} (${currentUser.role.toUpperCase()})`;
+      const initials = currentUser.name.split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase();
+      document.getElementById("sidebarAvatar").textContent = initials || "U";
+      document.getElementById("sidebarUserName").textContent = currentUser.name;
+      document.getElementById("sidebarUserRole").textContent = currentUser.role.toUpperCase();
 
       const isAdmin = currentUser.role === "admin";
       document.getElementById("adminAddItemBtn").classList.toggle("hidden", !isAdmin);
@@ -1406,6 +1552,7 @@
 
       usersCache = users;
       itemsCache = items;
+      bookingsCache = bookings;
 
       // Default tanggal hari ini jika belum diisi
       const borrowDateEl = document.getElementById("borrowDate");
@@ -1425,75 +1572,108 @@
       document.getElementById("userSelect").innerHTML = selectableUsers.map(u => `<option value="${u.user_id}">${u.name}</option>`).join("");
       document.getElementById("itemSelect").innerHTML = items.map(i => `<option value="${i.item_id}">${i.item_name} (${i.status})</option>`).join("");
 
-      // Render Table 1: Items
-      document.getElementById("itemsTable").innerHTML = items.map(i => {
-        const badgeClass = i.status === "Available" ? "badge-available" : "badge-borrowed";
-        const actionBtn = isAdmin
-          ? `<div class="action-group">
-               <button class="secondary" onclick="startEditItem('${i.item_id}')">Edit</button>
-               <button class="danger" onclick="deleteItem('${i.item_id}')">Del</button>
-             </div>`
-          : `<button ${i.status !== "Available" ? "disabled" : ""} onclick="quickSelectItem('${i.item_id}')">Pinjam</button>`;
-        return `<tr>
-          <td>${i.item_id}</td>
-          <td>${i.item_name}</td>
-          <td>${i.category}</td>
-          <td><span class="badge ${badgeClass}">${i.status}</span></td>
-          <td>${actionBtn}</td>
-        </tr>`;
-      }).join("");
-
-      // Render Table 2: Bookings
-      document.getElementById("bookingsTable").innerHTML = bookings.map(b => {
-        const badgeClass = b.status === "Approved" ? "badge-approved" : "badge-pending";
-        const approveBtn = (isAdmin && b.status === "Pending")
-          ? `<button class="success" onclick="approveBooking('${b.booking_id}')">Approve</button>`
-          : "";
-        const canCancel = isAdmin || b.user_id === currentUser.user_id;
-        const cancelBtn = canCancel
-          ? `<button class="danger" onclick="cancelBooking('${b.booking_id}')">Cancel</button>`
-          : "";
-        const actions = (approveBtn || cancelBtn) ? `<div class="action-group">${approveBtn}${cancelBtn}</div>` : "-";
-        return `<tr>
-          <td>${b.booking_id}</td>
-          <td>${b.student_name}</td>
-          <td>${b.item_name}</td>
-          <td>${b.borrow_date}</td>
-          <td><span class="badge ${badgeClass}">${b.status}</span></td>
-          <td>${actions}</td>
-        </tr>`;
-      }).join("");
+      renderItemsTable();
+      renderBookingsTable();
 
       // Render Table 3: Joined 3 Entities
-      document.getElementById("joinedTable").innerHTML = bookings.map(b => {
-        const badgeClass = b.status === "Approved" ? "badge-approved" : "badge-pending";
-        return `<tr>
-          <td>${b.booking_id}</td>
-          <td>${b.student_name} (${b.student_id})</td>
-          <td>${b.item_name}</td>
-          <td>${b.category}</td>
-          <td>${b.borrow_date}</td>
-          <td><span class="badge ${badgeClass}">${b.status}</span></td>
-        </tr>`;
-      }).join("");
+      document.getElementById("joinedTable").innerHTML = bookings.length
+        ? bookings.map(b => {
+            const badgeClass = b.status === "Approved" ? "badge-approved" : "badge-pending";
+            return `<tr>
+              <td>${b.booking_id}</td>
+              <td>${b.student_name} (${b.student_id})</td>
+              <td>${b.item_name}</td>
+              <td>${b.category}</td>
+              <td>${b.borrow_date}</td>
+              <td><span class="badge ${badgeClass}">${b.status}</span></td>
+            </tr>`;
+          }).join("")
+        : `<tr><td colspan="6" class="empty-state">Belum ada riwayat peminjaman.</td></tr>`;
 
       // Render Table 4: Users (Admin)
       if (isAdmin) {
-        document.getElementById("usersTable").innerHTML = users.map(u => `
-          <tr>
-            <td>${u.user_id}</td>
-            <td>${u.name}</td>
-            <td>${u.student_id}</td>
-            <td>${u.role}</td>
-            <td>
-              <div class="action-group">
-                <button class="secondary" onclick="startEditUser('${u.user_id}')">Edit</button>
-                ${u.user_id !== currentUser.user_id ? `<button class="danger" onclick="deleteUser('${u.user_id}')">Hapus</button>` : ""}
-              </div>
-            </td>
-          </tr>
-        `).join("");
+        document.getElementById("usersTable").innerHTML = users.length
+          ? users.map(u => `
+              <tr>
+                <td>${u.user_id}</td>
+                <td>${u.name}</td>
+                <td>${u.student_id}</td>
+                <td>${u.role}</td>
+                <td>
+                  <div class="action-group">
+                    <button class="secondary" onclick="startEditUser('${u.user_id}')">Edit</button>
+                    ${u.user_id !== currentUser.user_id ? `<button class="danger" onclick="deleteUser('${u.user_id}')">Hapus</button>` : ""}
+                  </div>
+                </td>
+              </tr>
+            `).join("")
+          : `<tr><td colspan="5" class="empty-state">Belum ada pengguna terdaftar.</td></tr>`;
       }
+    }
+
+    function renderItemsTable() {
+      const isAdmin = currentUser?.role === "admin";
+      const q = (document.getElementById("itemSearch")?.value || "").toLowerCase();
+      const cat = document.getElementById("itemFilterCategory")?.value || "";
+      const st = document.getElementById("itemFilterStatus")?.value || "";
+
+      const filtered = itemsCache.filter(i =>
+        (!q || i.item_name.toLowerCase().includes(q) || i.item_id.toLowerCase().includes(q)) &&
+        (!cat || i.category === cat) &&
+        (!st || i.status === st)
+      );
+
+      document.getElementById("itemsTable").innerHTML = filtered.length
+        ? filtered.map(i => {
+            const badgeClass = i.status === "Available" ? "badge-available" : "badge-borrowed";
+            const actionBtn = isAdmin
+              ? `<div class="action-group">
+                   <button class="secondary" onclick="startEditItem('${i.item_id}')">Edit</button>
+                   <button class="danger" onclick="deleteItem('${i.item_id}')">Del</button>
+                 </div>`
+              : `<button ${i.status !== "Available" ? "disabled" : ""} onclick="quickSelectItem('${i.item_id}')">Pinjam</button>`;
+            return `<tr>
+              <td>${i.item_id}</td>
+              <td>${i.item_name}</td>
+              <td>${i.category}</td>
+              <td><span class="badge ${badgeClass}">${i.status}</span></td>
+              <td>${actionBtn}</td>
+            </tr>`;
+          }).join("")
+        : `<tr><td colspan="5" class="empty-state">Tidak ada aset yang sesuai filter.</td></tr>`;
+    }
+
+    function renderBookingsTable() {
+      const isAdmin = currentUser?.role === "admin";
+      const q = (document.getElementById("bookingSearch")?.value || "").toLowerCase();
+      const st = document.getElementById("bookingFilterStatus")?.value || "";
+
+      const filtered = bookingsCache.filter(b =>
+        (!q || b.booking_id.toLowerCase().includes(q) || b.student_name.toLowerCase().includes(q) || b.item_name.toLowerCase().includes(q)) &&
+        (!st || b.status === st)
+      );
+
+      document.getElementById("bookingsTable").innerHTML = filtered.length
+        ? filtered.map(b => {
+            const badgeClass = b.status === "Approved" ? "badge-approved" : "badge-pending";
+            const approveBtn = (isAdmin && b.status === "Pending")
+              ? `<button class="success" onclick="approveBooking('${b.booking_id}')">Approve</button>`
+              : "";
+            const canCancel = isAdmin || b.user_id === currentUser.user_id;
+            const cancelBtn = canCancel
+              ? `<button class="danger" onclick="cancelBooking('${b.booking_id}')">Cancel</button>`
+              : "";
+            const actions = (approveBtn || cancelBtn) ? `<div class="action-group">${approveBtn}${cancelBtn}</div>` : "-";
+            return `<tr>
+              <td>${b.booking_id}</td>
+              <td>${b.student_name}</td>
+              <td>${b.item_name}</td>
+              <td>${b.borrow_date}</td>
+              <td><span class="badge ${badgeClass}">${b.status}</span></td>
+              <td>${actions}</td>
+            </tr>`;
+          }).join("")
+        : `<tr><td colspan="6" class="empty-state">Tidak ada pengajuan peminjaman.</td></tr>`;
     }
 
     function quickSelectItem(itemId) {
