@@ -28,8 +28,26 @@ SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip()
 SUPABASE_KEY = os.getenv("SUPABASE_KEY", "").strip()
 
 supabase = None
+supabase_init_error = None
 if SUPABASE_URL and SUPABASE_KEY and create_client is not None:
-    supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
+    try:
+        supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
+    except Exception as e:
+        supabase_init_error = str(e)
+
+
+@app.route("/", methods=["GET"])
+@app.route("/api/health", methods=["GET"])
+def health():
+    return jsonify({
+        "status": "ok",
+        "service": "CampusSpace API",
+        "storage": "supabase" if supabase else "in-memory",
+        "has_url": bool(SUPABASE_URL),
+        "has_key": bool(SUPABASE_KEY),
+        "has_sdk": create_client is not None,
+        "init_error": supabase_init_error
+    }), 200
 
 # Penyimpanan fallback in-memory jika .env Supabase belum diisi
 data_store = {
