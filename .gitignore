@@ -1,7 +1,19 @@
+# Environment variables (secret / local config)
 .env
+.env.local
 backend/.env
+frontend/.env
+
+# Python
 __pycache__/
 *.py[cod]
 .venv/
 venv/
+
+# Node.js / Vite
+node_modules/
+frontend/node_modules/
+frontend/dist/
+
+# OS
 .DS_Store

@@ -14,8 +14,12 @@ except ImportError:
     create_client = None
     Client = None
 
+APP_ENV = os.getenv("APP_ENV", "development").strip()
+CORS_ORIGINS_RAW = os.getenv("CORS_ORIGINS", "*").strip()
+CORS_ORIGINS = "*" if CORS_ORIGINS_RAW == "*" else [o.strip() for o in CORS_ORIGINS_RAW.split(",") if o.strip()]
+
 app = Flask(__name__)
-CORS(app)  # Mengizinkan komunikasi HTTP antara Front-End dan Back-End lintas origin/port
+CORS(app, resources={r"/api/*": {"origins": CORS_ORIGINS}})  # Mengizinkan komunikasi HTTP Front-End & Back-End via config env
 
 
 @app.after_request
@@ -42,6 +46,7 @@ def health():
     return jsonify({
         "status": "ok",
         "service": "CampusSpace API",
+        "environment": APP_ENV,
         "storage": "supabase" if supabase else "in-memory",
         "has_url": bool(SUPABASE_URL),
         "has_key": bool(SUPABASE_KEY),
@@ -508,4 +513,7 @@ def cancel_booking(booking_id):
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    host = os.getenv("HOST", "0.0.0.0")
+    port = int(os.getenv("PORT", "5000"))
+    debug = os.getenv("FLASK_DEBUG", "true").strip().lower() in ("1", "true", "yes")
+    app.run(host=host, port=port, debug=debug)

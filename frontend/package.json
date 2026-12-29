@@ -1,0 +1,15 @@
+{
+  "name": "campusspace-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CampusSpace Cloud Room & Gear Lending Front-End (Twelve-Factor App)",
+  "scripts": {
+    "dev": "vite --port 5500",
+    "build": "vite build",
+    "preview": "vite preview --port 5500"
+  },
+  "devDependencies": {
+    "vite": "^6.2.0"
+  }
+}
