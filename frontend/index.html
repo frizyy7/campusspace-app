@@ -117,6 +117,12 @@
       font-weight: 500;
       margin-top: 6px;
     }
+    .field-success {
+      color: #065F46;
+      font-size: 12px;
+      font-weight: 500;
+      margin-top: 6px;
+    }
     .pw-rules {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -176,6 +182,7 @@
       cursor: pointer;
     }
     .password-toggle:hover { background: transparent; color: var(--primary); }
+    .password-toggle:active { transform: translateY(-50%) !important; }
     .btn-full {
       width: 100%;
       padding: 12px;
@@ -1686,7 +1693,9 @@
 
       const match = pw === confirmPw;
       confirmEl.classList.toggle("input-error", !match);
-      msgEl.classList.toggle("hidden", match);
+      msgEl.classList.remove("hidden");
+      msgEl.className = match ? "field-success" : "field-error";
+      msgEl.textContent = match ? "Password sudah sesuai" : "Password belum sesuai";
       return match;
     }
 
