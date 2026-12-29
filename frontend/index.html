@@ -868,6 +868,72 @@
       from { opacity: 0; transform: translateY(-8px); }
       to { opacity: 1; transform: translateY(0); }
     }
+
+    /* Profil Anggota Kelompok */
+    .team-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 18px;
+    }
+    .team-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px 20px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .team-card::before {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; top: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+    }
+    .team-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+      background: var(--surface);
+    }
+    .team-avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), #334155);
+      color: #fff;
+      font-family: 'Inter', sans-serif;
+      font-weight: 700;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 14px;
+      box-shadow: 0 6px 14px rgba(30, 41, 59, 0.18);
+    }
+    .team-name {
+      font-family: 'Inter', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+    .team-nim {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--secondary-hover);
+      margin-bottom: 12px;
+    }
+    .team-contrib {
+      font-size: 12.5px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      line-height: 1.5;
+    }
   </style>
 </head>
 <body>
@@ -1064,6 +1130,10 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
             <span>Peminjaman</span>
           </button>
+          <button id="navTeamBtn" class="nav-btn" onclick="switchPage('pageTeam', this, 'Profil Anggota')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>Profil Anggota</span>
+          </button>
           <button id="navUsersBtn" class="nav-btn hidden" onclick="switchPage('pageUsers', this, 'Manajemen Pengguna')">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
             <span>Pengguna (Admin)</span>
@@ -1218,7 +1288,37 @@
           </div>
         </div>
 
-        <!-- HALAMAN 4: MANAJEMEN PENGGUNA (CRUD USERS - ADMIN ONLY) -->
+        <!-- HALAMAN 4: PROFIL ANGGOTA KELOMPOK -->
+        <div id="pageTeam" class="app-page hidden">
+          <div class="card">
+            <div class="card-header">
+              <h3>Profil Anggota Kelompok Cincau</h3>
+              <span class="role-note">IF-12-05 &bull; Universitas Telkom Purwokerto</span>
+            </div>
+            <div class="team-grid">
+              <div class="team-card">
+                <div class="team-avatar">AR</div>
+                <div class="team-name">Abyan Rahman Al Fariz</div>
+                <div class="team-nim">NIM: 103112430021</div>
+                <div class="team-contrib"><strong>Kontribusi:</strong><br>Soal 1, Soal 2 (Deploy &amp; Domain), Soal 4</div>
+              </div>
+              <div class="team-card">
+                <div class="team-avatar">FA</div>
+                <div class="team-name">Faiz Az-Zahra Winanto P.</div>
+                <div class="team-nim">NIM: 103112430001</div>
+                <div class="team-contrib"><strong>Kontribusi:</strong><br>Soal 2 (Halaman Profil &amp; UI), Soal 3, File .zip</div>
+              </div>
+              <div class="team-card">
+                <div class="team-avatar">KY</div>
+                <div class="team-name">Khanif Yunan Pratama</div>
+                <div class="team-nim">NIM: 103112430017</div>
+                <div class="team-contrib"><strong>Kontribusi:</strong><br>Soal 5 (P1, P2, P3)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- HALAMAN 5: MANAJEMEN PENGGUNA (CRUD USERS - ADMIN ONLY) -->
         <div id="pageUsers" class="app-page hidden">
           <div class="card hidden" id="usersSection">
             <div class="card-header">
